@@ -1,5 +1,0 @@
-// SGI: service worker mínimo, só para permitir instalar o app na tela do celular.
-// Não guarda dados: tudo vem sempre do servidor.
-self.addEventListener('install',()=>self.skipWaiting());
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch',()=>{});
