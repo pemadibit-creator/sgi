@@ -230,7 +230,7 @@ const fTel=v=>{const d=so(v).slice(0,11);if(d.length<=2)return d.length?`(${d}`:
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.mask;if(!k)return;t.value=k==='bm'?fBM(t.value):fTel(t.value)});
 
 /* ---------- estado ---------- */
-const S={sess:null,me:null,ef:[],alas:[],cfg:{},acc:[],full:{},fotos:{},tema:'auto',tela:'inicio',efe:'lista',reqAcc:null,carregando:true,ped:[],rem:[],afs:[],afe:[],sdia:[],planos:{},pref:{},aloc:{},prem:[],dia:null,ped_t:'troca',fil:'todos',fv:'minhas',anoF:null,fmil:null,loc:[],it:[],des:[],conf:[],vchk:[],mov:[],emp:[],sol:[],car:'locais',local:null,q:'',epi:[],rec:[],caes:[],creg:[],ctrat:[],ccert:[],rsem:[],can:'serv',cdia:null,sem:null};
+const S={sess:null,me:null,ef:[],alas:[],cfg:{},acc:[],full:{},fotos:{},tema:'auto',tela:'inicio',efe:'lista',reqAcc:null,carregando:true,ped:[],rem:[],afs:[],afe:[],sdia:[],planos:{},pref:{},aloc:{},prem:[],dia:null,ped_t:'troca',fil:'todos',fv:'minhas',anoF:null,fmil:null,loc:[],it:[],des:[],conf:[],vchk:[],mov:[],emp:[],sol:[],car:'locais',local:null,q:'',epi:[],rec:[],caes:[],creg:[],ctrat:[],ccert:[],rsem:[],can:'serv',cdia:null,sem:null,mails:[]};
 try{S.tema=localStorage.getItem('sgi-tema')||'auto'}catch(e){}
 const adm=()=>S.me&&['cmt','aux'].includes(S.me.perfil);
 const cmt=()=>S.me&&S.me.perfil==='cmt';
@@ -275,7 +275,7 @@ async function carregaTudo(){
   S.ef=ef;S.alas=alas;S.cfg=cfg||{};
   if(adm()){const [acc,full]=await Promise.all([q(sb.from('pedidos_acesso').select('*').eq('status','pendente').order('criado_em')),q(sb.from('militares').select('*'))]);S.acc=acc;S.full=Object.fromEntries(full.map(m=>[m.id,m]))}
   else S.full={[S.me.id]:S.me};
-  await Promise.all([carregaP2(),carregaP3(),carregaP4()]);if(!S.dia)S.dia=hoje();
+  await Promise.all([carregaP2(),carregaP3(),carregaP4(),carregaP5()]);if(!S.dia)S.dia=hoje();
 }
 async function recarrega(msg){try{await carregaTudo();render();if(msg)toast(msg)}catch(e){toast(traduz(e))}}
 
@@ -1003,7 +1003,7 @@ function devol(id){
 /* ---------- suprimentos ---------- */
 const STS={aberta:['c-pend','Aguardando envio'],enviada:['c-info','Enviada'],atendida:['c-ok','Atendida']};
 function supH(){
-  const card=x=>{const d=x.detalhes||{},l=locDe(x.local_id),i=itDe(x.item_id),bt=`<div class="acts">${x.status==='aberta'&&adm()?`<button class="btn sm pri" data-act="solEnv" data-id="${x.id}">${x.tipo==='vtr'?'Enviar à manutenção':'Enviar à Suprimentos'}</button>`:''}${x.status==='enviada'&&adm()?`<button class="btn sm" data-act="solOk" data-id="${x.id}">${x.tipo==='vtr'?'Viatura reparada':'Marcar como atendida'}</button>`:''}${x.status!=='aberta'?`<button class="btn sm" data-act="solEnv" data-id="${x.id}">Ver mensagem</button>`:''}</div>`;
+  const card=x=>{const d=x.detalhes||{},l=locDe(x.local_id),i=itDe(x.item_id),bt=`<div class="acts">${mailSt(x.id)}${x.status==='aberta'&&adm()?`<button class="btn sm pri" data-act="solEnv" data-id="${x.id}">${x.tipo==='vtr'?'Enviar à manutenção':'Enviar à Suprimentos'}</button>`:''}${x.status==='enviada'&&adm()?`<button class="btn sm" data-act="solOk" data-id="${x.id}">${x.tipo==='vtr'?'Viatura reparada':'Marcar como atendida'}</button>`:''}${x.status!=='aberta'?`<button class="btn sm" data-act="solEnv" data-id="${x.id}">Ver mensagem</button>`:''}</div>`;
     if(x.tipo==='vtr')return `<div class="card"><div class="row"><div><h3>Manutenção de viatura · ${esc(l?l.nome:'—')}</h3><div class="meta">${fmt(x.data)} · ${km(d.km)} km · ${esc(d.oper||'')} · por ${esc(x.por?nmi(x.por):'—')}</div></div><span class="chip ${STS[x.status][0]}">${STS[x.status][1]}</span></div><div class="meta">${Object.entries(d.alt||{}).map(([k,v])=>`<b>${esc(k)}:</b> ${esc(v)}`).join('<br>')}</div>${bt}</div>`;
     return `<div class="card rec"><div class="thumb" data-foto="${esc(x.foto_path||'')}"></div><div style="flex:1"><div class="row"><h3>${x.tipo==='manut'?'Manutenção':'Reposição'} · ${x.quantidade||1} × ${esc(i?i.nome:'item')}</h3><span class="chip ${STS[x.status][0]}">${STS[x.status][1]}</span></div>
     <div class="meta">${esc(l?l.nome:'—')} · ${fmt(x.data)} · por ${esc(x.por?nmi(x.por):'—')}</div>${x.tipo==='manut'?`<div class="meta"><b>Dano:</b> ${esc(d.defeito||'')} · <b>Causa:</b> ${esc(d.causa||'')}${d.reds?' · REDS '+esc(d.reds):''}</div>`:''}<div class="meta">${esc(d.just||'')}</div>${bt}</div></div>`};
@@ -1021,11 +1021,6 @@ function solNova(){
 const supTxt=x=>{const d=x.detalhes||{},l=locDe(x.local_id),i=itDe(x.item_id),ass=nm(S.me);
   if(x.tipo==='vtr')return `À seção responsável pela manutenção de viaturas\n\nAssunto: pane na viatura ${l?l.nome:''}\n\nViatura: ${l?l.nome:'—'}${l&&l.descricao?' ('+l.descricao+')':''}\nHodômetro: ${km(d.km)} km\nSituação: ${d.oper||''}\n\nAlterações constatadas no recebimento do serviço em ${fmt(x.data)}:\n${Object.entries(d.alt||{}).map(([k,v])=>`  · ${k}: ${v}`).join('\n')}\n\nObservações: ${d.obs||''}\nConstatado por: ${x.por?nmi(x.por):'—'}\n\n${ass}`;
   return x.tipo==='manut'?`À Seção de Suprimentos\n\nAssunto: solicitação de manutenção · ${i?i.nome:''}\n\nMaterial: ${i?i.nome:'—'}${d.pat?' ('+d.pat+')':''}\nQuantidade: ${x.quantidade||1}\nLocal: ${l?l.nome:'—'}\nDano constatado: ${d.defeito||''}\nCausa provável: ${d.causa||''}${d.reds?'\nOcorrência: REDS '+d.reds:''}\nCircunstâncias: ${d.just||''}\nComunicado por: ${x.por?nmi(x.por):'—'} em ${fmt(x.data)}${x.foto_path?'\n\nAnexo: foto do dano.':''}\n\n${ass}`:`À Seção de Suprimentos\n\nAssunto: reposição de material de consumo · ${i?i.nome:''}\n\nMaterial: ${i?i.nome:'—'}\nQuantidade solicitada: ${x.quantidade}\nLocal de uso: ${l?l.nome:'—'}\nJustificativa: ${d.just||''}\nSolicitado por: ${x.por?nmi(x.por):'—'} em ${fmt(x.data)}\n\n${ass}`};
-function solEnv(id){
-  const x=S.sol.find(y=>y.id===id);
-  modal(`<h3>${x.status==='aberta'?'Enviar':'Mensagem enviada'}</h3><p class="meta">Por enquanto, copie o texto e envie pelo e-mail do pelotão${x.foto_path?' com a foto do dano anexada (abaixo)':''}. O envio automático entra na fase 4.</p>${x.foto_path?`<div class="photo" data-foto="${esc(x.foto_path)}"></div>`:''}<pre class="msg" id="msg">${esc(supTxt(x))}</pre><div class="err" id="err"></div><div class="acts"><button class="btn" data-act="copy">Copiar texto</button><button class="btn" data-act="close">Fechar</button>${x.status==='aberta'&&adm()?'<button class="btn pri" data-act="ok">Marcar como enviada</button>':''}</div>`,()=>salvando(async()=>{await q(sb.from('solicitacoes').update({status:'enviada',enviada_em:hoje()}).eq('id',id));close();await recarrega('Solicitação marcada como enviada.')}));
-  pintaFotos();
-}
 function solOk(id){
   const x=S.sol.find(y=>y.id===id),l=locDe(x.local_id),i=itDe(x.item_id);
   if(x.tipo==='epi')return epiOk(x);
@@ -1099,11 +1094,6 @@ async function epiLote(){
   try{await q(sb.from('solicitacoes').insert(ms.map(m=>({data:hoje(),tipo:'epi',por:S.me.id,militar_id:m.id,quantidade:epiRuins(m.id).length,detalhes:{itens:epiRuins(m.id)}}))));S.tela='carga';S.local=null;S.car='sup';await recarrega(`${ms.length} pedidos de EPI criados. Envie à Suprimentos numa só mensagem.`)}catch(e){toast(traduz(e))}
 }
 const epiItensAtuais=x=>{const r=epiRuins(x.militar_id);return r.length?r:((x.detalhes||{}).itens||[])};
-function epiEnv(){
-  const L=S.sol.filter(x=>x.tipo==='epi'&&x.status==='aberta').sort((a,b)=>cmp(mil(a.militar_id),mil(b.militar_id)));
-  const txt=`À Seção de Suprimentos\n\nAssunto: reposição de EPI\n\nSolicito a reposição dos equipamentos de proteção individual abaixo, em estado ruim, péssimo ou faltando:\n\n`+L.map(x=>`${nmi(x.militar_id)}\n`+epiItensAtuais(x).map(i=>`  · ${i.nome}${i.tam?', tamanho '+i.tam:''} (${EST[i.estado].toLowerCase()})`).join('\n')).join('\n\n')+`\n\nTotal: ${L.reduce((a,x)=>a+epiItensAtuais(x).length,0)} itens para ${L.length} militar(es).\n\n${nm(S.me)}`;
-  modal(`<h3>Reposição de EPI</h3><p class="meta">Copie e envie pelo e-mail do pelotão. O envio automático entra na fase 4.</p><pre class="msg" id="msg">${esc(txt)}</pre><div class="err" id="err"></div><div class="acts"><button class="btn" data-act="copy">Copiar texto</button><button class="btn" data-act="close">Cancelar</button><button class="btn pri" data-act="ok">Marcar como enviada</button></div>`,()=>salvando(async()=>{for(const x of L)await q(sb.from('solicitacoes').update({status:'enviada',enviada_em:hoje()}).eq('id',x.id));close();await recarrega('Pedidos de EPI marcados como enviados.')}));
-}
 function epiOk(x){
   const its=epiItensAtuais(x);
   modal(`<h3>EPI entregue</h3><p class="meta">${esc(nmi(x.militar_id))} recebeu os itens abaixo? Eles passam para o estado Bom.</p>${its.map(i=>`<div class="meta">${esc(i.nome)}${i.tam?' · tam. '+esc(i.tam):''}</div>`).join('')}${foot('Confirmar entrega')}`,()=>salvando(async()=>{
@@ -1118,7 +1108,7 @@ const brl=v=>v==null||v===''?'—':Number(v).toLocaleString('pt-BR',{minimumFrac
 telas.receb=function(){
   const ab=S.rec.filter(r=>r.status==='registrado'||r.status==='enviado'),fe=S.rec.filter(r=>r.status==='incorporado'||r.status==='concluido').slice(0,40);
   const card=r=>{const l=locDe(r.local_id);return `<div class="card rec"><div class="thumb" data-foto="${esc(r.foto_path||'')}">${r.foto_path?'':ICAIXA}</div><div style="flex:1"><div class="row"><h3>${esc(r.descricao)}</h3><span class="chip ${STR[r.status][0]}">${STR[r.status][1]}</span></div><div class="meta">${fmt(r.data)} · ${r.quantidade} un. · ${esc(r.fornecedor)} · NF ${esc(r.nota_fiscal)} · R$ ${brl(r.valor)}</div>${r.status==='concluido'?`<div class="meta">Destino final: ${esc(r.destino_final||'')}${r.sei?' · SEI '+esc(r.sei):''}</div>`:''}<div class="meta">${r.status==='incorporado'&&l?'Incorporado em '+esc(l.nome)+' · ':''}Lançado por ${esc(r.lancado_por?nmi(r.lancado_por):'—')}${r.foto_nf_path?' · foto da NF anexada':''}</div>
-  <div class="acts">${adm()&&r.status==='registrado'?`<button class="btn sm pri" data-act="envio" data-id="${r.id}">Preparar envio à Suprimentos</button>`:''}${adm()&&r.status==='enviado'?`<button class="btn sm" data-act="incorp" data-id="${r.id}">Incorporar à carga</button><button class="btn sm" data-act="concl" data-id="${r.id}">Concluir</button>`:''}${r.status!=='registrado'?`<button class="btn sm" data-act="envio" data-id="${r.id}">Ver mensagem</button>`:''}</div></div></div>`};
+  <div class="acts">${mailSt(r.id)}${adm()&&r.status==='registrado'?`<button class="btn sm pri" data-act="envio" data-id="${r.id}">Preparar envio à Suprimentos</button>`:''}${adm()&&r.status==='enviado'?`<button class="btn sm" data-act="incorp" data-id="${r.id}">Incorporar à carga</button><button class="btn sm" data-act="concl" data-id="${r.id}">Concluir</button>`:''}${r.status!=='registrado'?`<button class="btn sm" data-act="envio" data-id="${r.id}">Ver mensagem</button>`:''}</div></div></div>`};
   return `<div class="bar"><div><h1>Recebimentos</h1><p class="sub">Material entregue por fornecedores: registro, envio à Suprimentos e destino</p></div><button class="btn pri" data-act="recEd">Registrar recebimento</button></div>
   <h2>Em andamento</h2>${ab.map(card).join('')||'<p class="meta">Nenhum.</p>'}<h2>Finalizados</h2>${fe.map(card).join('')||'<p class="meta">Nenhum.</p>'}`;
 };
@@ -1132,12 +1122,6 @@ function recEd(){
     const p1=f1?await enviaFoto('recebimentos/'+k,f1):null,p2=f2?await enviaFoto('recebimentos/'+k+'nf',f2,1400):null;
     await q(sb.from('recebimentos').insert({data:val('rdt'),descricao:val('rd'),quantidade:+val('rq')||1,fornecedor:val('rf'),nota_fiscal:val('rn'),valor:v,foto_path:p1,foto_nf_path:p2,lancado_por:S.me.id}));
     close();await recarrega('Recebimento registrado. O comando prepara o envio à Suprimentos.')}));
-}
-function envio(id){
-  const r=S.rec.find(x=>x.id===id);
-  const txt=`À Seção de Suprimentos\n\nAssunto: recebimento de material, NF ${r.nota_fiscal}\n\nInformo o recebimento do material abaixo neste pelotão:\n\nMaterial: ${r.descricao}\nQuantidade: ${r.quantidade}\nData de recebimento: ${fmt(r.data)}\nFornecedor: ${r.fornecedor}\nNota fiscal nº ${r.nota_fiscal}, valor R$ ${brl(r.valor)}\nRecebido por: ${r.lancado_por?nmi(r.lancado_por):'—'}\nO destino do material fica a critério da Seção de Suprimentos.\n\nAnexos: foto do material e foto da nota fiscal.\n\n${nm(S.me)}`;
-  modal(`<h3>${r.status==='registrado'?'Envio à Suprimentos':'Mensagem'}</h3><p class="meta">Copie o texto e envie pelo e-mail do pelotão com as fotos abaixo (toque e segure para salvar). O envio automático entra na fase 4.</p><div class="f2">${r.foto_path?`<div class="photo" data-foto="${esc(r.foto_path)}"></div>`:''}${r.foto_nf_path?`<div class="photo" data-foto="${esc(r.foto_nf_path)}"></div>`:''}</div><pre class="msg" id="msg">${esc(txt)}</pre><div class="err" id="err"></div><div class="acts"><button class="btn" data-act="copy">Copiar texto</button><button class="btn" data-act="close">Fechar</button>${r.status==='registrado'&&adm()?'<button class="btn pri" data-act="ok">Marcar como enviado</button>':''}</div>`,()=>salvando(async()=>{await q(sb.from('recebimentos').update({status:'enviado'}).eq('id',id));close();await recarrega('Marcado como enviado à Suprimentos.')}));
-  pintaFotos();
 }
 function concl(id){
   const r=S.rec.find(x=>x.id===id);
@@ -1268,6 +1252,58 @@ async function carregaP4(){
   S.epi=ep;S.rec=rc;S.caes=ca;S.creg=cr;S.ctrat=ct;S.ccert=cc;S.rsem=rs;
 }
 
+/* ===================== fase 4: e-mails pela fila (o robô do Gmail do pelotão envia) ===================== */
+let mailCtx=null;
+const assuntoDe=t=>{const m=t.match(/^Assunto:\s*(.+)$/m);if(!m)return 'SGI PEMAD/PBRESC';const s=m[1].trim();return s.charAt(0).toUpperCase()+s.slice(1)+' · PEMAD/PBRESC'};
+const mailDe=id=>S.mails.find(m=>m.ref_id===id);
+const mailSt=id=>{const m=mailDe(id);return m?`<span class="chip ${m.status==='enviado'?'c-ok':m.status==='erro'?'c-no':'c-pend'}">E-mail ${m.status==='enviado'?'enviado '+fmtS(String(m.enviado_em).slice(0,10)):m.status==='erro'?'com erro':'na fila'}</span>`:''};
+function envioH(para,anexos,pode){
+  if(!pode)return '';
+  return para?`<p class="meta">O SGI envia pelo Gmail do pelotão para <b>${esc(para)}</b>${S.cfg.email_copia?`, com cópia para ${esc(S.cfg.email_copia)}`:''}${anexos?`, com ${anexos} foto${anexos>1?'s':''} anexada${anexos>1?'s':''}`:''}. Sai em até 5 minutos.</p>`:`<div class="warn">E-mail de destino não cadastrado. O comandante cadastra em Minha conta › E-mails do pelotão. Até lá, copie o texto e envie manualmente.</div>`;
+}
+async function mailEnv(){
+  const c=mailCtx;if(!c)return;if(!c.para)return err('Cadastre o e-mail de destino em Minha conta › E-mails do pelotão.');
+  const b=$('#sheet [data-act=mailEnv]');if(b){b.disabled=true;b.textContent='Enviando…'}
+  try{await q(sb.from('emails').insert({criado_por:S.me.id,para:c.para,cc:S.cfg.email_copia||null,assunto:c.assunto,corpo:c.corpo,anexos:c.anexos||[],ref_tipo:c.ref_tipo,ref_id:c.ref_id||null}));
+    if(c.marca)await c.marca();mailCtx=null;close();await recarrega('E-mail na fila. Sai pelo Gmail do pelotão em até 5 minutos.')}catch(e){if(b){b.disabled=false;b.textContent='Tentar de novo'}err(traduz(e))}
+}
+function solEnv(id){
+  const x=S.sol.find(y=>y.id===id),txt=supTxt(x),para=x.tipo==='vtr'?(S.cfg.email_manut_vtr||S.cfg.email_suprimentos):S.cfg.email_suprimentos,ab=x.status==='aberta'&&adm();
+  const marca=async()=>{await q(sb.from('solicitacoes').update({status:'enviada',enviada_em:hoje()}).eq('id',id))};
+  mailCtx={para,assunto:assuntoDe(txt),corpo:txt,anexos:x.foto_path?[x.foto_path]:[],ref_tipo:'solicitacao',ref_id:id,marca};
+  modal(`<h3>${x.status==='aberta'?'Enviar':'Mensagem'}</h3>${envioH(para,x.foto_path?1:0,ab)}${x.status!=='aberta'?mailSt(id):''}${x.foto_path?`<div class="photo" data-foto="${esc(x.foto_path)}"></div>`:''}<pre class="msg" id="msg">${esc(txt)}</pre><div class="err" id="err"></div><div class="acts"><button class="btn" data-act="copy">Copiar texto</button><button class="btn" data-act="close">Fechar</button>${ab?`<button class="btn" data-act="ok">Já enviei manualmente</button>${para?'<button class="btn pri" data-act="mailEnv">Enviar por e-mail</button>':''}`:''}</div>`,()=>salvando(async()=>{await marca();close();await recarrega('Solicitação marcada como enviada.')}));
+  pintaFotos();
+}
+function epiEnv(){
+  const L=S.sol.filter(x=>x.tipo==='epi'&&x.status==='aberta').sort((a,b)=>cmp(mil(a.militar_id),mil(b.militar_id)));
+  const txt=`À Seção de Suprimentos\n\nAssunto: reposição de EPI\n\nSolicito a reposição dos equipamentos de proteção individual abaixo, em estado ruim, péssimo ou faltando:\n\n`+L.map(x=>`${nmi(x.militar_id)}\n`+epiItensAtuais(x).map(i=>`  · ${i.nome}${i.tam?', tamanho '+i.tam:''} (${EST[i.estado].toLowerCase()})`).join('\n')).join('\n\n')+`\n\nTotal: ${L.reduce((a,x)=>a+epiItensAtuais(x).length,0)} itens para ${L.length} militar(es).\n\n${nm(S.me)}`;
+  const para=S.cfg.email_suprimentos,marca=async()=>{for(const x of L)await q(sb.from('solicitacoes').update({status:'enviada',enviada_em:hoje()}).eq('id',x.id))};
+  mailCtx={para,assunto:'Reposição de EPI · PEMAD/PBRESC',corpo:txt,anexos:[],ref_tipo:'epi',ref_id:L[0]&&L[0].id,marca};
+  modal(`<h3>Reposição de EPI</h3>${envioH(para,0,true)}<pre class="msg" id="msg">${esc(txt)}</pre><div class="err" id="err"></div><div class="acts"><button class="btn" data-act="copy">Copiar texto</button><button class="btn" data-act="close">Cancelar</button><button class="btn" data-act="ok">Já enviei manualmente</button>${para?'<button class="btn pri" data-act="mailEnv">Enviar por e-mail</button>':''}</div>`,()=>salvando(async()=>{await marca();close();await recarrega('Pedidos de EPI marcados como enviados.')}));
+}
+function envio(id){
+  const r=S.rec.find(x=>x.id===id),ab=r.status==='registrado'&&adm(),anx=[r.foto_path,r.foto_nf_path].filter(Boolean);
+  const txt=`À Seção de Suprimentos\n\nAssunto: recebimento de material, NF ${r.nota_fiscal}\n\nInformo o recebimento do material abaixo neste pelotão:\n\nMaterial: ${r.descricao}\nQuantidade: ${r.quantidade}\nData de recebimento: ${fmt(r.data)}\nFornecedor: ${r.fornecedor}\nNota fiscal nº ${r.nota_fiscal}, valor R$ ${brl(r.valor)}\nRecebido por: ${r.lancado_por?nmi(r.lancado_por):'—'}\nO destino do material fica a critério da Seção de Suprimentos.${anx.length?'\n\nAnexos: '+(r.foto_path?'foto do material':'')+(r.foto_path&&r.foto_nf_path?' e ':'')+(r.foto_nf_path?'foto da nota fiscal':'')+'.':''}\n\n${nm(S.me)}`;
+  const para=S.cfg.email_suprimentos,marca=async()=>{await q(sb.from('recebimentos').update({status:'enviado'}).eq('id',id))};
+  mailCtx={para,assunto:assuntoDe(txt),corpo:txt,anexos:anx,ref_tipo:'recebimento',ref_id:id,marca};
+  modal(`<h3>${r.status==='registrado'?'Envio à Suprimentos':'Mensagem'}</h3>${envioH(para,anx.length,ab)}${r.status!=='registrado'?mailSt(id):''}<div class="f2">${r.foto_path?`<div class="photo" data-foto="${esc(r.foto_path)}"></div>`:''}${r.foto_nf_path?`<div class="photo" data-foto="${esc(r.foto_nf_path)}"></div>`:''}</div><pre class="msg" id="msg">${esc(txt)}</pre><div class="err" id="err"></div><div class="acts"><button class="btn" data-act="copy">Copiar texto</button><button class="btn" data-act="close">Fechar</button>${ab?`<button class="btn" data-act="ok">Já enviei manualmente</button>${para?'<button class="btn pri" data-act="mailEnv">Enviar por e-mail</button>':''}`:''}</div>`,()=>salvando(async()=>{await marca();close();await recarrega('Marcado como enviado à Suprimentos.')}));
+  pintaFotos();
+}
+const emailOk=s=>!s||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+function mailCfg(){
+  const c=S.cfg,st={pendente:'c-pend',enviado:'c-ok',erro:'c-no'};
+  modal(`<h3>E-mails do pelotão</h3><p class="meta">Os e-mails saem do Gmail do pelotão, enviados pelo robô configurado na fase 4.</p>
+  <div class="f"><label for="ms">Seção de Suprimentos</label><input id="ms" type="email" value="${esc(c.email_suprimentos||'')}" placeholder="suprimentos@..."></div>
+  <div class="f"><label for="mv">Manutenção de viaturas (se for outro endereço)</label><input id="mv" type="email" value="${esc(c.email_manut_vtr||'')}"></div>
+  <div class="f"><label for="mc">Cópia de tudo que sai</label><input id="mc" type="email" value="${esc(c.email_copia||'')}" placeholder="Ex.: seu e-mail"></div>
+  <div class="f"><label for="ml">Resumo diário de lembretes (vários: separe por vírgula)</label><input id="ml" value="${esc(c.email_lembretes||'')}"></div>
+  <h2>Últimos e-mails</h2>${S.mails.slice(0,15).map(m=>`<div class="day"><b style="font-size:15px">${fmtS(String(m.criado_em).slice(0,10))}</b><div class="rowx" style="align-items:center"><div>${esc(m.assunto)}<div class="meta">para ${esc(m.para)}${m.erro?' · '+esc(m.erro):''}</div></div><span class="chip ${st[m.status]}">${m.status==='pendente'?'Na fila':m.status==='enviado'?'Enviado':'Erro'}</span>${m.status==='erro'?`<button class="btn sm" data-act="mailRe" data-id="${m.id}">Reenviar</button>`:''}</div></div>`).join('')||'<p class="meta">Nenhum ainda.</p>'}${foot()}`,()=>salvando(async()=>{
+    const v=['ms','mv','mc'].map(val);if(!v.every(emailOk))return err('Confira os endereços de e-mail.');if(!val('ml').split(',').map(s=>s.trim()).every(emailOk))return err('Confira os e-mails do resumo diário.');
+    await q(sb.from('config').update({email_suprimentos:v[0]||null,email_manut_vtr:v[1]||null,email_copia:v[2]||null,email_lembretes:val('ml')||null}).eq('id',1));close();await recarrega('E-mails salvos.')}));
+}
+Object.assign(P2,{mailEnv,mailCfg,mailRe:async d=>{try{await q(sb.from('emails').update({status:'pendente',erro:null}).eq('id',d.id));close();await recarrega('E-mail de volta na fila.')}catch(e){toast(traduz(e))}}});
+async function carregaP5(){if(!adm()){S.mails=[];return}try{S.mails=await q(sb.from('emails').select('*').order('criado_em',{ascending:false}).limit(60))}catch(e){S.mails=[]}}
+
 /* ---------- render ---------- */
 function render(){
   aplicaTema();
@@ -1359,7 +1395,7 @@ function conta(){
   modal(`<div class="rowx" style="justify-content:flex-start;gap:16px;align-items:center">${avH(m,'lg')}<div><b class="disp" style="font-size:24px">${esc(nm(m))}</b><div class="meta">${esc(PERF[m.perfil])} · ${esc(S.sess.user.email)}</div></div></div>
   <div class="f" style="margin-top:14px"><label for="upF">Minha foto</label><input type="file" id="upF" accept="image/*"></div>
   <h2>Aparência</h2><div class="seg" style="margin:0">${[['auto','Automático'],['light','Claro'],['dark','Escuro']].map(([k,t])=>`<button class="${S.tema===k?'on':''}" data-act="tema" data-k="${k}">${t}</button>`).join('')}</div>
-  ${cmt()?`<h2>Emblema do pelotão</h2><div class="f"><label for="upE">Imagem (PNG com fundo transparente fica melhor)</label><input type="file" id="upE" accept="image/*"></div>`:''}
+  ${cmt()?`<h2>E-mails automáticos</h2><div class="acts" style="margin-top:0"><button class="btn" data-act="mailCfg">E-mails do pelotão</button></div><h2>Emblema do pelotão</h2><div class="f"><label for="upE">Imagem (PNG com fundo transparente fica melhor)</label><input type="file" id="upE" accept="image/*"></div>`:''}
   <div class="acts" style="margin-top:20px"><button class="btn" data-act="meusDados">Meus dados</button><button class="btn" data-act="trocaSenha">Trocar senha</button><button class="btn no" data-act="sair">Sair</button><button class="btn pri" data-act="close">Fechar</button></div>`,null);
   pintaFotos();
   $('#upF').onchange=async e=>{try{toast('Enviando foto…');const p=await enviaFoto('militares/'+m.id,e.target.files[0]);await q(sb.from('militares').update({foto_path:p}).eq('id',m.id));S.me.foto_path=p;close();await recarrega('Foto atualizada.')}catch(x){toast(traduz(x))}};
