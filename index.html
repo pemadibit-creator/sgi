@@ -460,8 +460,8 @@ function pedCard(p,dec){
   const ve=dec&&vePedidos()&&p.status==='pendente';
   const ck=ve&&p.tipo==='folga'?checaFolga(p):null;
   const rw=ve&&p.tipo==='troca'?[[per,p.data],[p.solicitante_id,p.data_solicitada]].filter(([x])=>!String(x).startsWith('ext:')).flatMap(([x,d])=>descanso(x,d,p).map(y=>`${nmi(x)} sem 24 h de descanso (${fmtS(d)} e ${fmtS(y)})`)):[];
-  const meu=p.solicitante_id===S.me.id;
-  const bts=[p.status==='pendente'&&cmt()&&dec?`<button class="btn pri sm" data-act="dec" data-id="${p.id}">Avaliar e decidir</button>`:'',p.tipo!=='outros'&&dec?`<button class="btn sm" data-act="cartao" data-id="${p.id}">Ver efetivo previsto</button>`:'',p.status==='pendente'&&meu?`<button class="btn sm no" data-act="pedDel" data-id="${p.id}">Cancelar pedido</button>`:''].filter(Boolean);
+  const meu=(p.criado_por||p.solicitante_id)===S.me.id;
+  const bts=[p.status==='pendente'&&cmt()&&dec?`<button class="btn pri sm" data-act="dec" data-id="${p.id}">Avaliar e decidir</button>`:'',p.tipo!=='outros'&&dec?`<button class="btn sm" data-act="cartao" data-id="${p.id}">Ver efetivo previsto</button>`:'',meu?`<button class="btn sm no" data-act="pedDel" data-id="${p.id}">Excluir pedido</button>`:''].filter(Boolean);
   return `<div class="card"><div class="row"><div><h3>${tit}</h3><div class="meta">${TIPOP[p.tipo]} · ${det}${p.sei?' · SEI '+esc(p.sei):''}</div>${p.obs?`<div class="meta">Obs. do militar: ${esc(p.obs)}</div>`:''}${p.obs_cmt?`<div class="meta">Obs. do comandante: ${esc(p.obs_cmt)}</div>`:''}${ck?`<div class="auto ${ck.ok===1?'a-ok':ck.ok===0?'a-mid':'a-bad'}">Verificação automática: ${esc(ck.txt)}</div>`:''}${rw.length?`<div class="auto a-bad">Verificação automática: ${rw.map(esc).join('; ')}</div>`:''}</div>${chipSt(p.status)}</div>${bts.length?`<div class="acts">${bts.join('')}</div>`:''}</div>`;
 }
 function diaH(d,p){
@@ -627,7 +627,7 @@ function novo(){
     if(tp==='troca'&&p.permutante_id){const v=previstos(d2);if(!v.pres.concat(v.fora).some(x=>x.id===p.permutante_id))w.push(`${nmi(p.permutante_id)} não está escalado em ${fmt(d2)}.`)}
     if(tp==='troca'||tp==='folga')[sol,p.permutante_id].filter(Boolean).forEach(x=>[d1,tp==='troca'?d2:null].filter(Boolean).forEach(d=>{const m=motivo(x,d);if(m)w.push(`${nmi(x)} está afastado em ${fmt(d)} (${m}).`)}));
     if(w.length&&!$('#wn').dataset.seen){$('#wn').dataset.seen=1;$('#wn').innerHTML=`<div class="warn">${w.map(esc).join('<br>')}<br>Toque de novo em Enviar para mandar mesmo assim.</div>`;const b=$('#sheet [data-act=ok]');if(b){b.disabled=false;b.textContent='Enviar mesmo assim'}return}
-    await q(sb.from('pedidos').insert(p));close();S.tela='pedidos';S.ped_t=tp;S.fil='todos';await recarrega('Pedido enviado ao comandante.');
+    await q(sb.from('pedidos').insert({...p,criado_por:S.me.id}));close();S.tela='pedidos';S.ped_t=tp;S.fil='todos';await recarrega('Pedido enviado ao comandante.');
   }));
   $('#sheet').onchange=ev=>{if(ev.target.id==='tp')$('#sheet').innerHTML=draw(ev.target.value);if(ev.target.id==='per')$('#perx').style.display=ev.target.value==='ext'?'grid':'none'};
 }
@@ -728,7 +728,7 @@ const P2={
   dia:d=>{S.dia=addD(S.dia,+d.n);render()},diaV:d=>{S.dia=d.k;render()},
   pedT:d=>{S.ped_t=d.k;render()},fil:d=>{S.fil=d.k;render()},fv:d=>{S.fv=d.k;render()},
   min:async d=>{const n=Math.max(1,MIN()+(+d.n));try{await q(sb.from('config').update({efetivo_minimo:n}).eq('id',1));await recarrega('Efetivo mínimo: '+n)}catch(e){toast(traduz(e))}},
-  pedDel:async d=>{if(!confirm('Cancelar este pedido?'))return;try{await q(sb.from('pedidos').delete().eq('id',d.id));close();await recarrega('Pedido cancelado.')}catch(e){toast(traduz(e))}},
+  pedDel:async d=>{const p=S.ped.find(x=>x.id===d.id);if(!p)return;const r=S.rem.some(x=>x.pedido_id===p.id);if(!confirm(p.status==='deferido'?`Excluir este pedido já deferido? Ele sai da escala${r?' e o remanejamento ligado a ele é desfeito':''}.`:'Excluir este pedido?'))return;try{await q(sb.from('pedidos').delete().eq('id',d.id));close();TOUCH.add('remanejamentos');await recarrega('Pedido excluído.')}catch(e){toast(traduz(e))}},
   afDel:async d=>{if(!confirm('Apagar este afastamento?'))return;try{await q(sb.from('afastamentos').delete().eq('id',d.id));await recarrega('Afastamento apagado.')}catch(e){toast(traduz(e))}},
   premDel:async d=>{if(!confirm('Cancelar este pedido de férias-prêmio?'))return;try{await q(sb.from('ferias_premio').delete().eq('id',d.id));await recarrega('Pedido cancelado.')}catch(e){toast(traduz(e))}},
   copy:async()=>{try{await navigator.clipboard.writeText($('#msg').textContent);toast('Lista copiada.')}catch(e){toast('Selecione o texto e copie manualmente.')}}
@@ -950,7 +950,7 @@ function devol(id){
 /* ---------- suprimentos ---------- */
 const STS={aberta:['c-pend','Aguardando envio'],enviada:['c-info','Enviada'],atendida:['c-ok','Atendida']};
 function supH(){
-  const card=x=>{const d=x.detalhes||{},l=locDe(x.local_id),i=itDe(x.item_id),bt=`<div class="acts">${mailSt(x.id)}${x.status==='aberta'&&adm()?`<button class="btn sm pri" data-act="solEnv" data-id="${x.id}">Enviar à Suprimentos</button>`:''}${x.status==='enviada'&&adm()?`<button class="btn sm" data-act="solOk" data-id="${x.id}">${x.tipo==='vtr'?'Viatura reparada':'Marcar como atendida'}</button>`:''}${x.status!=='aberta'?`<button class="btn sm" data-act="solEnv" data-id="${x.id}">Ver mensagem</button>`:''}</div>`;
+  const card=x=>{const d=x.detalhes||{},l=locDe(x.local_id),i=itDe(x.item_id),bt=`<div class="acts">${mailSt(x.id)}${solDelB(x)}${x.status==='aberta'&&adm()?`<button class="btn sm pri" data-act="solEnv" data-id="${x.id}">Enviar à Suprimentos</button>`:''}${x.status==='enviada'&&adm()?`<button class="btn sm" data-act="solOk" data-id="${x.id}">${x.tipo==='vtr'?'Viatura reparada':'Marcar como atendida'}</button>`:''}${x.status!=='aberta'?`<button class="btn sm" data-act="solEnv" data-id="${x.id}">Ver mensagem</button>`:''}</div>`;
     if(x.tipo==='vtr')return `<div class="card"><div class="row"><div><h3>Manutenção de viatura · ${esc(l?l.nome:'—')}</h3><div class="meta">${fmt(x.data)} · ${km(d.km)} km · ${esc(d.oper||'')} · por ${esc(x.por?nmi(x.por):'—')}</div></div><span class="chip ${STS[x.status][0]}">${STS[x.status][1]}</span></div><div class="meta">${Object.entries(d.alt||{}).map(([k,v])=>`<b>${esc(k)}:</b> ${esc(v)}`).join('<br>')}</div>${bt}</div>`;
     return `<div class="card rec"><div class="thumb" data-foto="${esc(x.foto_path||'')}"></div><div style="flex:1"><div class="row"><h3>${x.tipo==='manut'?'Manutenção':'Reposição'} · ${x.quantidade||1} × ${esc(i?i.nome:'item')}</h3><span class="chip ${STS[x.status][0]}">${STS[x.status][1]}</span></div>
     <div class="meta">${esc(l?l.nome:'—')} · ${fmt(x.data)} · por ${esc(x.por?nmi(x.por):'—')}</div>${x.tipo==='manut'?`<div class="meta"><b>Dano:</b> ${esc(d.defeito||'')} · <b>Causa:</b> ${esc(d.causa||'')}${d.reds?' · REDS '+esc(d.reds):''}</div>`:''}<div class="meta">${esc(d.just||'')}</div>${bt}</div></div>`};
@@ -1047,7 +1047,7 @@ function epiOk(x){
     await q(sb.from('epi').upsert(its.map(i=>({militar_id:x.militar_id,item:i.nome,estado:4,tamanho:i.tam||null,atualizado_em:new Date().toISOString()})),{onConflict:'militar_id,item'}));
     await q(sb.from('solicitacoes').update({status:'atendida',atendida_em:hoje()}).eq('id',x.id));await mov('EPI entregue',`${nmi(x.militar_id)}: ${its.map(i=>i.nome).join(', ')}`);close();await recarrega('EPI entregue e ficha atualizada.')}));
 }
-const epiCard=x=>{const its=epiItensAtuais(x);return `<div class="card"><div class="row"><div><h3>EPI · ${esc(nmi(x.militar_id))}</h3><div class="meta">${fmt(x.data)} · ${its.length} ite${its.length>1?'ns':'m'}</div></div><span class="chip ${STS[x.status][0]}">${STS[x.status][1]}</span></div><div class="meta">${its.map(i=>`${esc(i.nome)}${i.tam?' tam. '+esc(i.tam):''} (${EST[i.estado].toLowerCase()})`).join(' · ')}</div>${x.status==='enviada'&&adm()?`<div class="acts"><button class="btn sm" data-act="solOk" data-id="${x.id}">Marcar como entregue</button></div>`:''}</div>`};
+const epiCard=x=>{const its=epiItensAtuais(x);return `<div class="card"><div class="row"><div><h3>EPI · ${esc(nmi(x.militar_id))}</h3><div class="meta">${fmt(x.data)} · ${its.length} ite${its.length>1?'ns':'m'}</div></div><span class="chip ${STS[x.status][0]}">${STS[x.status][1]}</span></div><div class="meta">${its.map(i=>`${esc(i.nome)}${i.tam?' tam. '+esc(i.tam):''} (${EST[i.estado].toLowerCase()})`).join(' · ')}</div>${x.status==='enviada'&&adm()?`<div class="acts"><button class="btn sm" data-act="solOk" data-id="${x.id}">Marcar como entregue</button>${solDelB(x)}</div>`:solDelB(x)?`<div class="acts">${solDelB(x)}</div>`:''}</div>`};
 
 /* ---------- recebimentos ---------- */
 const STR={registrado:['c-pend','Registrado'],enviado:['c-info','Enviado à Suprimentos'],incorporado:['c-ok','Incorporado à carga'],concluido:['c-ok','Concluído']};
@@ -1149,7 +1149,7 @@ function cao(id){
   <h2>Situação atual</h2><p>${afCao(c)?`Afastado do serviço operacional até ${fmt(afCao(c).fim)}: ${esc(afCao(c).descricao)}.`:esc(c.situacao)+'.'}${med.length?' Em uso: '+med.map(v=>esc(v.descricao)).join('; ')+'.':''}</p>
   <h2>Tratamentos a fazer</h2>${pend.map(t=>`<div class="day"><b class="${t.data_prevista<T?'lv':''}">${fmtS(t.data_prevista)}</b><div class="rowx" style="align-items:center"><span>${esc(t.descricao)}</span>${ed?`<button class="btn sm" data-act="tratOk" data-id="${t.id}" data-c="${c.id}">Feito</button>`:''}</div></div>`).join('')||'<p class="meta">Nenhum pendente.</p>'}${ed?`<div class="acts"><button class="btn sm" data-act="tratEd" data-id="${c.id}">Agendar tratamento</button></div>`:''}
   <h2>Ficha veterinária</h2>${vet.map(v=>`<div class="day"><b style="font-size:16px">${fmtS(v.data)}</b><div><b class="disp" style="font-size:17px">${esc(v.tipo)}</b> · ${esc(v.descricao)}${v.fim?`<div class="meta">até ${fmt(v.fim)}</div>`:''}</div></div>`).join('')}${feitos.map(t=>`<div class="day"><b style="font-size:16px">${fmtS(t.feito_em)}</b><div><b class="disp" style="font-size:17px">Tratamento</b> · ${esc(t.descricao)}</div></div>`).join('')}${!vet.length&&!feitos.length?'<p class="meta">Sem registros.</p>':''}${ed?`<div class="acts"><button class="btn sm" data-act="vetEd" data-id="${c.id}">Novo registro</button></div>`:''}
-  <h2>Certificações LIGABOM</h2>${cert.map(x=>`<div class="day"><b style="font-size:16px">${fmtS(x.aprovacao)}</b><div class="rowx"><div>${esc(x.modalidade)}<div class="meta">${esc(x.local_prova||'')} · validade ${fmt(x.validade)}</div></div><span class="chip ${certVig(x)?'c-ok':'c-none'}">${certVig(x)?'Em vigor':'Vencida'}</span></div></div>`).join('')||'<p class="meta">Nenhuma certificação registrada.</p>'}${ed?`<div class="acts"><button class="btn sm" data-act="certEd" data-id="${c.id}">Registrar certificação</button></div>`:''}
+  <h2>Certificações LIGABOM</h2>${cert.map(x=>`<div class="day"><b style="font-size:16px">${fmtS(x.aprovacao)}</b><div class="rowx"><div>${esc(x.modalidade)}<div class="meta">${esc(x.local_prova||'')} · validade ${fmt(x.validade)}</div></div><span class="chip ${certVig(x)?'c-ok':'c-none'}">${certVig(x)?'Em vigor':'Vencida'}</span></div>${podeCert()?`<div class="acts" style="margin-top:6px"><button class="btn sm" data-act="certEd" data-id="${c.id}" data-c="${x.id}">Editar</button><button class="btn sm no" data-act="certDel" data-id="${x.id}" data-c="${c.id}">Excluir</button></div>`:''}</div></div>`).join('')||'<p class="meta">Nenhuma certificação registrada.</p>'}${podeCert()?`<div class="acts"><button class="btn sm" data-act="certEd" data-id="${c.id}">Registrar certificação</button></div>`:''}
   <div class="acts" style="margin-top:20px"><button class="btn pri" data-act="close">Fechar</button></div>`,null);
   pintaFotos();
   const u=$('#upC');if(u)u.onchange=async e=>{try{toast('Enviando foto…');const p=await enviaFoto('caes/'+id,e.target.files[0]);await q(sb.from('caes').update({foto_path:p}).eq('id',id));await recarrega('Foto salva.');cao(id)}catch(x){toast(traduz(x))}};
@@ -1162,12 +1162,6 @@ function cao(id){
 function tratEd(id){
   const c=S.caes.find(x=>x.id===id);
   modal(`<h3>Agendar tratamento · ${esc(c.nome)}</h3><div class="f"><label for="td2">Tratamento</label><input id="td2" placeholder="Ex.: troca de curativo, vacina, retorno"></div><div class="f"><label for="tdd">Data prevista</label><input type="date" id="tdd" value="${addD(hoje(),7)}"></div>${foot()}`,()=>salvando(async()=>{if(!val('td2'))return err('Descreva o tratamento.');await q(sb.from('caes_tratamentos').insert({cao_id:id,descricao:val('td2'),data_prevista:val('tdd')}));close();await recarrega('Tratamento agendado.');cao(id)}));
-}
-function certEd(id){
-  const c=S.caes.find(x=>x.id===id);
-  modal(`<h3>Certificação · ${esc(c.nome)}</h3><div class="f"><label for="xm2">Modalidade</label><input id="xm2" list="xml" placeholder="Ex.: busca rural, estruturas colapsadas"><datalist id="xml">${FUNCOES.map(x=>`<option value="${x}">`).join('')}</datalist></div><div class="f2"><div class="f"><label for="xd2">Data da aprovação</label><input type="date" id="xd2"></div><div class="f"><label for="xv2">Válida até</label><input type="date" id="xv2"></div></div><div class="f"><label for="xl2">Local da prova</label><input id="xl2"></div><p class="meta">Use a validade que consta no certificado.</p>${foot()}`,()=>salvando(async()=>{
-    if(!val('xm2')||!val('xd2')||!val('xv2'))return err('Informe modalidade, data e validade.');if(val('xv2')<val('xd2'))return err('A validade deve ser depois da aprovação.');
-    await q(sb.from('caes_certificacoes').insert({cao_id:id,modalidade:val('xm2'),aprovacao:val('xd2'),validade:val('xv2'),local_prova:val('xl2')||null}));close();await recarrega('Certificação registrada.');cao(id)}));
 }
 
 /* ---------- ações e dados da parte 3b ---------- */
@@ -1397,6 +1391,22 @@ function caoEd(id){
 }
 Object.assign(P2,{confEd:d=>conf(d.id,d.c),vtrEd:d=>vtrChk(d.id,d.c),sitEd:d=>sitEd(d.id),vtrSol:d=>vtrSol(d.id)});
 
+/* ===================== exclusões e certificações (04/12) ===================== */
+const podeCert=()=>adm()||!!(S.me.canil_equipe&&S.me.chefe_equipe);
+const solDelB=x=>adm()||(x.por===S.me.id&&x.status==='aberta')?`<button class="btn sm no" data-act="solDel" data-id="${x.id}">Excluir</button>`:'';
+function certEd(id,cid){
+  const c=S.caes.find(x=>x.id===id),x=cid?S.ccert.find(y=>y.id===cid):{};
+  modal(`<h3>${cid?'Editar':'Registrar'} certificação · ${esc(c.nome)}</h3><div class="f"><label for="xm2">Modalidade</label><input id="xm2" list="xml" value="${esc(x.modalidade||'')}" placeholder="Escolha ou digite"><datalist id="xml">${FUNCOES.map(f=>`<option value="${esc(f)}">`).join('')}</datalist></div><div class="f2"><div class="f"><label for="xd2">Data da aprovação</label><input type="date" id="xd2" value="${esc(x.aprovacao||'')}"></div><div class="f"><label for="xv2">Válida até</label><input type="date" id="xv2" value="${esc(x.validade||'')}"></div></div><div class="f"><label for="xl2">Local da prova (opcional)</label><input id="xl2" value="${esc(x.local_prova||'')}"></div><p class="meta">Use a validade que consta no certificado.</p>${foot()}`,()=>salvando(async()=>{
+    if(!val('xm2')||!val('xd2')||!val('xv2'))return err('Informe modalidade, data e validade.');if(val('xv2')<val('xd2'))return err('A validade deve ser depois da aprovação.');
+    const row={modalidade:val('xm2'),aprovacao:val('xd2'),validade:val('xv2'),local_prova:val('xl2')||null};
+    if(cid)await q(sb.from('caes_certificacoes').update(row).eq('id',cid));else await q(sb.from('caes_certificacoes').insert({cao_id:id,...row}));
+    close();await recarrega(cid?'Certificação atualizada.':'Certificação registrada.');cao(id)}));
+}
+Object.assign(P2,{
+  certEd:d=>certEd(d.id,d.c),
+  certDel:async d=>{if(!confirm('Excluir esta certificação?'))return;try{await q(sb.from('caes_certificacoes').delete().eq('id',d.id));await recarrega('Certificação excluída.');cao(d.c)}catch(e){toast(traduz(e))}},
+  solDel:async d=>{const x=S.sol.find(y=>y.id===d.id);if(!x)return;if(!confirm(x.status==='aberta'?'Excluir esta solicitação? Ela não foi enviada.':'Remover esta solicitação da lista? O e-mail já enviado não é desfeito.'))return;try{await q(sb.from('solicitacoes').delete().eq('id',d.id));close();await recarrega('Solicitação excluída.')}catch(e){toast(traduz(e))}}
+});
 /* ---------- render ---------- */
 function render(){
   aplicaTema();
