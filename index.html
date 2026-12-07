@@ -194,6 +194,22 @@ body.out .shell,body.out .tabs,body.out .top{display:none}
 .ck input{grid-column:1/-1}
 details.hist{margin-top:10px}details.hist summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .dot.en{background:transparent;border:1.5px dashed var(--mute)}
+/* ajustes 07/12: botões em faixa rolável e boxes em sanfona */
+.acts,.seg{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.acts{padding-bottom:6px}
+.acts>*{flex:0 0 auto;white-space:nowrap;scroll-snap-align:start}
+.seg button{flex:1 0 auto;scroll-snap-align:start}
+.acts::-webkit-scrollbar,.seg::-webkit-scrollbar{height:4px}
+.acts::-webkit-scrollbar-thumb,.seg::-webkit-scrollbar-thumb{background:var(--mute);border-radius:4px}
+.acts.ft{flex-wrap:wrap;overflow:visible}
+.acts.ft>*{flex:1 1 auto;white-space:normal}
+details.bx{padding:0;margin:10px 0}
+details.bx>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px 14px;min-height:52px}
+details.bx>summary::-webkit-details-marker{display:none}
+details.bx>summary h3{margin:0;flex:1}
+details.bx>summary::after{content:'';width:10px;height:10px;border-right:2.5px solid var(--mute);border-bottom:2.5px solid var(--mute);transform:rotate(45deg);margin:0 4px 4px;transition:transform .2s}
+details.bx[open]>summary::after{transform:rotate(225deg);margin-top:6px}
+details.bx>.bxc{padding:0 14px 14px}
 </style>
 </head>
 <body class="out">
@@ -641,7 +657,7 @@ function remH(p){
 }
 function decidir(id){
   const p=S.ped.find(x=>x.id===id);delete p.rem;decP=p;
-  modal(`<h3>Avaliar pedido</h3>${pedCard(p,0)}${cartaoH(p)}${remH(p)}<div class="f" style="margin-top:14px"><label for="oc">Observação do comandante (opcional)</label><textarea id="oc" rows="2"></textarea></div><div class="err" id="err"></div><div class="acts"><button class="btn" data-act="close">Voltar</button><button class="btn no" data-act="decV" data-v="indeferido">Indeferir</button><button class="btn pri" data-act="decV" data-v="deferido">Deferir</button></div>`,null);
+  modal(`<h3>Avaliar pedido</h3>${pedCard(p,0)}${cartaoH(p)}${remH(p)}<div class="f" style="margin-top:14px"><label for="oc">Observação do comandante (opcional)</label><textarea id="oc" rows="2"></textarea></div><div class="err" id="err"></div><div class="acts ft"><button class="btn" data-act="close">Voltar</button><button class="btn no" data-act="decV" data-v="indeferido">Indeferir</button><button class="btn pri" data-act="decV" data-v="deferido">Deferir</button></div>`,null);
   $('#sheet').onchange=ev=>{if(ev.target.name==='rem'){const [mid,sai]=ev.target.value.split('|');p.rem=mid?{militar_id:mid,data:p.data,deixa_data:sai||null}:null;const c=$('#sheet .dia');if(c)c.outerHTML=diaH(p.data,p);$('#remDias').innerHTML=p.rem&&p.rem.deixa_data?`<p class="meta">Plantão que ${esc(nmi(mid))} deixa:</p>`+diaH(p.rem.deixa_data,p):''}};
 }
 async function decV(v){
@@ -904,18 +920,20 @@ function transf(iid,a0){
   $('#sheet').onchange=ev=>{if(ev.target.id==='ta')$('#sheet').innerHTML=draw(ev.target.value)};
 }function locEd(id){
   const l=id?locDe(id):{nome:'',tipo:'Viatura',descricao:'',viatura:true,hodometro:null,checklist_extra:[],ativo:true};
-  modal(`<h3>${id?'Editar local':'Novo local de carga'}</h3><div class="f"><label for="ln">Nome ou prefixo</label><input id="ln" value="${esc(l.nome)}" placeholder="Ex.: ABTR 4211 ou Almoxarifado"></div><div class="f2"><div class="f"><label for="lt">Tipo</label><select id="lt">${opts([['Viatura','Viatura'],['Seção','Seção'],['Canil','Canil']],l.tipo)}</select></div><div class="f"><label for="ld">Descrição</label><input id="ld" value="${esc(l.descricao||'')}" placeholder="Ex.: Auto Bomba Tanque Resgate"></div></div>
-  <label class="opt"><input type="checkbox" id="lv" ${l.viatura?'checked':''}><span>É viatura: tem checklist mecânico e elétrico e capacidade de emprego</span></label>
-  <div class="f2"><div class="f"><label for="lk">Hodômetro atual (km)</label><input id="lk" type="number" min="0" value="${esc(l.hodometro??'')}"></div><div class="f"><label for="ls">Capacidade de emprego</label><select id="ls">${opts([['','Sem registro'],...Object.keys(OPER).map(x=>[x,x])],l.situacao||'')}</select></div></div>
+  modal(`<h3>${id?'Editar local':'Novo local de carga'}</h3><div class="f"><label for="ln">Nome ou prefixo</label><input id="ln" value="${esc(l.nome)}" placeholder="Ex.: ABTR 4211 ou Almoxarifado"></div><div class="f2"><div class="f"><label for="lt">Tipo</label><select id="lt">${opts([['Viatura','Viatura'],['Seção','Seção ou local físico (sala, prontidão…)'],['Canil','Canil']],l.tipo)}</select></div><div class="f"><label for="ld">Descrição</label><input id="ld" value="${esc(l.descricao||'')}" placeholder="Ex.: Auto Bomba Tanque Resgate"></div></div>
+  <label class="opt" id="lvw" style="display:${l.tipo==='Seção'?'none':'flex'}"><input type="checkbox" id="lv" ${l.viatura?'checked':''}><span>É viatura: tem checklist mecânico e elétrico e capacidade de emprego</span></label>
+  <div id="lvf" style="display:${l.viatura?'block':'none'}"><div class="f2"><div class="f"><label for="lk">Hodômetro atual (km)</label><input id="lk" type="number" min="0" value="${esc(l.hodometro??'')}"></div><div class="f"><label for="ls">Capacidade de emprego</label><select id="ls">${opts([['','Sem registro'],...Object.keys(OPER).map(x=>[x,x])],l.situacao||'')}</select></div></div>
   <div class="f"><label for="lb">Boxes ou compartimentos (um por linha, na ordem do caminhão; opcional)</label><textarea id="lb" rows="4" placeholder="Ex.: Box 1 · lado esquerdo&#10;Box 2 · lado esquerdo&#10;Cabine&#10;Teto">${esc((l.compartimentos||[]).join('\n'))}</textarea></div>
-  <div class="f"><label for="lx">Itens extras do checklist desta viatura (um por linha)</label><textarea id="lx" rows="3" placeholder="Ex.: Bomba de incêndio e tomada de força">${esc((l.checklist_extra||[]).join('\n'))}</textarea></div>
+  <div class="f"><label for="lx">Itens extras do checklist desta viatura (um por linha)</label><textarea id="lx" rows="3" placeholder="Ex.: Bomba de incêndio e tomada de força">${esc((l.checklist_extra||[]).join('\n'))}</textarea></div></div>
   ${id?`<label class="opt"><input type="checkbox" id="la" ${l.ativo?'':'checked'}><span>Desativar este local (sai das listas; o histórico fica guardado)</span></label>`:''}${foot()}`,()=>salvando(async()=>{
-    if(!val('ln'))return err('Informe o nome.');const v=$('#lv').checked;
+    if(!val('ln'))return err('Informe o nome.');const v=val('lt')!=='Seção'&&$('#lv').checked;
     const row={nome:val('ln'),tipo:val('lt'),descricao:val('ld')||null,viatura:v,hodometro:v&&val('lk')?+val('lk'):null,situacao:v?(val('ls')||null):null,checklist_extra:v?val('lx').split('\n').map(x=>x.trim()).filter(Boolean):[],compartimentos:[...new Set(val('lb').split('\n').map(x=>x.trim()).filter(Boolean))]};
     const bx0=(l.compartimentos||[]),bx1=row.compartimentos;
     if(id&&bx0.length===bx1.length)for(let k=0;k<bx0.length;k++)if(bx0[k]!==bx1[k]&&itensDe(id).some(i=>i.compartimento===bx0[k]))await q(sb.from('itens').update({compartimento:bx1[k]}).eq('local_id',id).eq('compartimento',bx0[k]));
     if(id){row.ativo=!$('#la').checked;if(!row.ativo&&itensDe(id).length&&!$('#err').dataset.seen){$('#err').dataset.seen=1;const b=$('#sheet [data-act=ok]');if(b){b.disabled=false;b.textContent='Desativar mesmo assim'}return err(`Este local ainda tem ${itensDe(id).length} itens. Transfira-os antes ou confirme para desativar assim mesmo.`)}await q(sb.from('locais').update(row).eq('id',id))}
     else await q(sb.from('locais').insert(row));close();await recarrega(id?'Local atualizado.':'Local criado. Agora inclua os itens.')}));
+  const ajV=()=>{$('#lvf').style.display=$('#lv').checked&&val('lt')!=='Seção'?'block':'none'};
+  $('#lt').onchange=()=>{const tp=val('lt');$('#lvw').style.display=tp==='Seção'?'none':'flex';$('#lv').checked=tp==='Viatura';ajV()};$('#lv').onchange=ajV;
 }
 
 /* ---------- empréstimos ---------- */
@@ -1202,7 +1220,7 @@ function solEnv(id){
   const x=S.sol.find(y=>y.id===id),txt=supTxt(x),para=x.tipo==='vtr'?paraVtr():S.cfg.email_suprimentos,ab=x.status==='aberta'&&adm();
   const marca=async()=>{await q(sb.from('solicitacoes').update({status:'enviada',enviada_em:hoje()}).eq('id',id))};
   mailCtx={para,assunto:assuntoDe(txt),corpo:txt,anexos:x.foto_path?[x.foto_path]:[],ref_tipo:'solicitacao',ref_id:id,marca};
-  modal(`<h3>${x.status==='aberta'?'Enviar':'Mensagem'}</h3>${envioH(para,x.foto_path?1:0,ab)}${x.status!=='aberta'?mailSt(id):''}${x.foto_path?`<div class="photo" data-foto="${esc(x.foto_path)}"></div>`:''}<pre class="msg" id="msg">${esc(txt)}</pre><div class="err" id="err"></div><div class="acts"><button class="btn" data-act="copy">Copiar texto</button><button class="btn" data-act="close">Fechar</button>${ab?`<button class="btn" data-act="ok">Já enviei manualmente</button>${para?'<button class="btn pri" data-act="mailEnv">Enviar por e-mail</button>':''}`:''}</div>`,()=>salvando(async()=>{await marca();close();await recarrega('Solicitação marcada como enviada.')}));
+  modal(`<h3>${x.status==='aberta'?'Enviar':'Mensagem'}</h3>${envioH(para,x.foto_path?1:0,ab)}${x.status!=='aberta'?mailSt(id):''}${x.foto_path?`<div class="photo" data-foto="${esc(x.foto_path)}"></div>`:''}<pre class="msg" id="msg">${esc(txt)}</pre><div class="err" id="err"></div><div class="acts ft"><button class="btn" data-act="copy">Copiar texto</button><button class="btn" data-act="close">Fechar</button>${ab?`<button class="btn" data-act="ok">Já enviei manualmente</button>${para?'<button class="btn pri" data-act="mailEnv">Enviar por e-mail</button>':''}`:''}</div>`,()=>salvando(async()=>{await marca();close();await recarrega('Solicitação marcada como enviada.')}));
   pintaFotos();
 }
 function epiEnv(){
@@ -1210,14 +1228,14 @@ function epiEnv(){
   const txt=`À Seção de Suprimentos\n\nAssunto: reposição de EPI\n\nSolicito a reposição dos equipamentos de proteção individual abaixo, em estado ruim, péssimo ou faltando:\n\n`+L.map(x=>`${nmi(x.militar_id)}\n`+epiItensAtuais(x).map(i=>`  · ${i.nome}${i.tam?', tamanho '+i.tam:''} (${EST[i.estado].toLowerCase()})`).join('\n')).join('\n\n')+`\n\nTotal: ${L.reduce((a,x)=>a+epiItensAtuais(x).length,0)} itens para ${L.length} militar(es).\n\n${nm(S.me)}`;
   const para=S.cfg.email_suprimentos,marca=async()=>{for(const x of L)await q(sb.from('solicitacoes').update({status:'enviada',enviada_em:hoje()}).eq('id',x.id))};
   mailCtx={para,assunto:'Reposição de EPI · PEMAD/PBRESC',corpo:txt,anexos:[],ref_tipo:'epi',ref_id:L[0]&&L[0].id,marca};
-  modal(`<h3>Reposição de EPI</h3>${envioH(para,0,true)}<pre class="msg" id="msg">${esc(txt)}</pre><div class="err" id="err"></div><div class="acts"><button class="btn" data-act="copy">Copiar texto</button><button class="btn" data-act="close">Cancelar</button><button class="btn" data-act="ok">Já enviei manualmente</button>${para?'<button class="btn pri" data-act="mailEnv">Enviar por e-mail</button>':''}</div>`,()=>salvando(async()=>{await marca();close();await recarrega('Pedidos de EPI marcados como enviados.')}));
+  modal(`<h3>Reposição de EPI</h3>${envioH(para,0,true)}<pre class="msg" id="msg">${esc(txt)}</pre><div class="err" id="err"></div><div class="acts ft"><button class="btn" data-act="copy">Copiar texto</button><button class="btn" data-act="close">Cancelar</button><button class="btn" data-act="ok">Já enviei manualmente</button>${para?'<button class="btn pri" data-act="mailEnv">Enviar por e-mail</button>':''}</div>`,()=>salvando(async()=>{await marca();close();await recarrega('Pedidos de EPI marcados como enviados.')}));
 }
 function envio(id){
   const r=S.rec.find(x=>x.id===id),ab=r.status==='registrado'&&adm(),anx=[r.foto_path,r.foto_nf_path].filter(Boolean);
   const txt=`À Seção de Suprimentos\n\nAssunto: recebimento de material, NF ${r.nota_fiscal}\n\nInformo o recebimento do material abaixo neste pelotão:\n\nMaterial: ${r.descricao}\nQuantidade: ${r.quantidade}\nData de recebimento: ${fmt(r.data)}\n${r.fornecedor?'Fornecedor: '+r.fornecedor+'\n':''}Nota fiscal nº ${r.nota_fiscal}, valor R$ ${brl(r.valor)}\nRecebido por: ${r.lancado_por?nmi(r.lancado_por):'—'}\nO destino do material fica a critério da Seção de Suprimentos.${anx.length?'\n\nAnexos: '+(r.foto_path?'foto do material':'')+(r.foto_path&&r.foto_nf_path?' e ':'')+(r.foto_nf_path?'foto da nota fiscal':'')+'.':''}\n\n${nm(S.me)}`;
   const para=S.cfg.email_suprimentos,marca=async()=>{await q(sb.from('recebimentos').update({status:'enviado'}).eq('id',id))};
   mailCtx={para,assunto:assuntoDe(txt),corpo:txt,anexos:anx,ref_tipo:'recebimento',ref_id:id,marca};
-  modal(`<h3>${r.status==='registrado'?'Envio à Suprimentos':'Mensagem'}</h3>${envioH(para,anx.length,ab)}${r.status!=='registrado'?mailSt(id):''}<div class="f2">${r.foto_path?`<div class="photo" data-foto="${esc(r.foto_path)}"></div>`:''}${r.foto_nf_path?`<div class="photo" data-foto="${esc(r.foto_nf_path)}"></div>`:''}</div><pre class="msg" id="msg">${esc(txt)}</pre><div class="err" id="err"></div><div class="acts"><button class="btn" data-act="copy">Copiar texto</button><button class="btn" data-act="close">Fechar</button>${ab?`<button class="btn" data-act="ok">Já enviei manualmente</button>${para?'<button class="btn pri" data-act="mailEnv">Enviar por e-mail</button>':''}`:''}</div>`,()=>salvando(async()=>{await marca();close();await recarrega('Marcado como enviado à Suprimentos.')}));
+  modal(`<h3>${r.status==='registrado'?'Envio à Suprimentos':'Mensagem'}</h3>${envioH(para,anx.length,ab)}${r.status!=='registrado'?mailSt(id):''}<div class="f2">${r.foto_path?`<div class="photo" data-foto="${esc(r.foto_path)}"></div>`:''}${r.foto_nf_path?`<div class="photo" data-foto="${esc(r.foto_nf_path)}"></div>`:''}</div><pre class="msg" id="msg">${esc(txt)}</pre><div class="err" id="err"></div><div class="acts ft"><button class="btn" data-act="copy">Copiar texto</button><button class="btn" data-act="close">Fechar</button>${ab?`<button class="btn" data-act="ok">Já enviei manualmente</button>${para?'<button class="btn pri" data-act="mailEnv">Enviar por e-mail</button>':''}`:''}</div>`,()=>salvando(async()=>{await marca();close();await recarrega('Marcado como enviado à Suprimentos.')}));
   pintaFotos();
 }
 const emailOk=s=>!s||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
@@ -1424,9 +1442,9 @@ function matH(l,its){
 function conf(lid,cid){
   const l=locDe(lid),its=itensDe(lid),c=cid?S.conf.find(x=>x.id===cid):null,cnt=(c&&c.contagem)||{},g=gruposBox(l,its),comBox=g.some(x=>x[0]);
   const linha=(i,k)=>{const e=i.quantidade-empQ(i.id),v=cnt[i.id]!=null?cnt[i.id]:c&&!(c.divergencias||[]).some(d=>d.includes(i.nome+':'))?e:'';return `<div class="ci"><label for="c${i.id}">${esc(i.nome)}<span class="meta">carga: ${i.quantidade}${empQ(i.id)?` · ${empQ(i.id)} emprestado(s), esperar ${e}`:''}</span>${obsIt(i)}</label><input id="c${i.id}" type="number" inputmode="numeric" min="0" data-q="${e}" data-g="${k}" value="${esc(v)}"></div>`};
-  const corpo=comBox?g.map(([b,L],k)=>`<div class="card" style="margin:10px 0;padding:12px"><div class="rowx" style="align-items:center"><h3 style="margin:0">${esc(b||'Sem box')}</h3><span class="chip c-none" id="cg${k}">0/${L.length}</span></div><button class="btn sm" data-act="tudoBox" data-g="${k}" style="margin:8px 0">Tudo confere neste box</button>${L.map(i=>linha(i,k)).join('')}</div>`).join(''):its.map(i=>linha(i,0)).join('');
+  const corpo=comBox?`<p class="meta" style="margin:0 0 4px">Toque em um box para abrir os itens dele.</p>`+g.map(([b,L],k)=>`<details class="card bx" name="cbx" data-bx="${k}"><summary><h3>${esc(b||'Sem box')}</h3><span class="chip c-none" id="cg${k}">0/${L.length}</span></summary><div class="bxc"><button class="btn sm" data-act="tudoBox" data-g="${k}" style="margin:0 0 8px">Tudo confere neste box</button>${L.map(i=>linha(i,k)).join('')}</div></details>`).join(''):its.map(i=>linha(i,0)).join('');
   modal(`<h3>${c?'Corrigir conferência':'Conferência'} · ${esc(l.nome)}</h3><p class="meta">${fmt(hoje())} · ${esc(nm(S.me))}. ${c?`Conferido por ${esc(nmi(c.militar_id))}. Ajuste o que mudou e salve.`:comBox?'Confira box por box e informe a quantidade encontrada.':'Conte cada item e informe a quantidade encontrada.'}</p>${empAviso(lid)}${its.length?'<button class="btn sm" data-act="tudo">Tudo confere (todos os itens)</button>':''}<div style="margin-top:12px">${corpo||'<p class="meta">Este local ainda não tem itens cadastrados.</p>'}</div><div class="f"><label for="cobs">Alterações observadas</label><textarea id="cobs" rows="2" placeholder="Ex.: esguicho com vazamento">${esc(c&&c.obs||'')}</textarea></div>${foot(c?'Salvar correção':'Concluir conferência')}`,()=>salvando(async()=>{
-    const falta=its.filter(i=>val('c'+i.id)==='');if(falta.length)return err(`Faltam ${falta.length} ite${falta.length>1?'ns':'m'} sem contagem${comBox?': '+[...new Set(falta.map(i=>i.compartimento||'Sem box'))].join(', '):''}.`);
+    const falta=its.filter(i=>val('c'+i.id)==='');if(falta.length&&comBox){const f=$('#c'+falta[0].id),dt=f&&f.closest('details');if(dt)dt.open=true}if(falta.length)return err(`${falta.length>1?'Faltam':'Falta'} ${falta.length} ite${falta.length>1?'ns':'m'} sem contagem${comBox?': '+[...new Set(falta.map(i=>i.compartimento||'Sem box'))].join(', '):''}.`);
     const contagem={};its.forEach(i=>contagem[i.id]=+val('c'+i.id));
     const dv=its.filter(i=>+val('c'+i.id)!==i.quantidade-empQ(i.id)).map(i=>`${i.compartimento?i.compartimento+' · ':''}${i.nome}: esperado ${i.quantidade-empQ(i.id)}, contado ${val('c'+i.id)}`);if(val('cobs'))dv.push(val('cobs'));
     if(c){await q(sb.from('conferencias').update({divergencias:dv,obs:val('cobs')||null,contagem,editado_por:S.me.id,editado_em:new Date().toISOString()}).eq('id',c.id));await mov('Conferência corrigida',`${l.nome}: `+(dv.length?dv.join('; '):'sem alterações'),{local_id:lid})}
@@ -1434,6 +1452,7 @@ function conf(lid,cid){
     close();await recarrega(c?'Conferência corrigida.':dv.length?'Conferência registrada com alterações. Avise o chefe de serviço.':'Conferência registrada sem alterações.')}));
   const conta=()=>g.forEach((x,k)=>{const el=$('#cg'+k);if(!el)return;const ins=[...document.querySelectorAll(`#sheet [data-g="${k}"][data-q]`)],ok=ins.filter(i=>i.value!=='').length,dif=ins.some(i=>i.value!==''&&+i.value!==+i.dataset.q);el.textContent=ok+'/'+ins.length;el.className='chip '+(dif?'c-no':ok===ins.length?'c-ok':'c-none')});
   $('#sheet').oninput=conta;conta();window.__contaBox=conta;
+  document.querySelectorAll('#sheet details.bx').forEach(dt=>dt.addEventListener('toggle',()=>{if(dt.open){document.querySelectorAll('#sheet details.bx').forEach(o=>{if(o!==dt)o.open=false});setTimeout(()=>dt.scrollIntoView({block:'start',behavior:'smooth'}),60)}}));
 }
 Object.assign(P2,{
   tudoBox:d=>{document.querySelectorAll(`#sheet [data-g="${d.g}"][data-q]`).forEach(i=>i.value=i.dataset.q);window.__contaBox&&window.__contaBox()},
@@ -1473,7 +1492,7 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('show');clea
 let onOk=null;
 function modal(h,ok){$('#sheet').onchange=null;$('#sheet').innerHTML=h;$('#ov').classList.add('show');onOk=ok;$('#sheet').scrollTop=0}
 const close=()=>{$('#ov').classList.remove('show');onOk=null;if(typeof decP!=='undefined'&&decP){delete decP.rem;decP=null}};
-const foot=(l='Salvar')=>`<div class="err" id="err"></div><div class="acts"><button class="btn" data-act="close">Cancelar</button><button class="btn pri" data-act="ok">${l}</button></div>`;
+const foot=(l='Salvar')=>`<div class="err" id="err"></div><div class="acts ft"><button class="btn" data-act="close">Cancelar</button><button class="btn pri" data-act="ok">${l}</button></div>`;
 const val=id=>{const e=document.querySelector('#sheet #'+id)||document.getElementById(id);return e?e.value.trim():''};
 const err=t=>{const e=$('#err');if(e)e.textContent=t};
 const opts=(a,sel)=>a.map(([v,t])=>`<option value="${esc(v)}" ${String(v)===String(sel)?'selected':''}>${esc(t)}</option>`).join('');
@@ -1522,7 +1541,7 @@ function meusDados(){
 function accAprovar(id){
   const a=S.acc.find(x=>x.id===id),m=porId(a.militar_id),f=S.full[a.militar_id]||{};
   modal(`<h3>Liberar acesso</h3><dl class="kv"><dt>Militar</dt><dd>${esc(nm(m))}</dd><dt>Nº BM</dt><dd>${esc(fBM(f.bm))}</dd><dt>E-mail</dt><dd>${esc(a.email)}</dd><dt>Pedido em</dt><dd>${fmt(a.criado_em)}</dd></dl><div class="f"><label for="apf">Perfil</label><select id="apf">${opts(Object.entries(PERF).filter(([k])=>k!=='cmt'||cmt()),'mil')}</select></div><p class="meta">Confira se o e-mail é mesmo do militar antes de liberar.</p>
-  <div class="err" id="err"></div><div class="acts"><button class="btn" data-act="close">Voltar</button><button class="btn no" data-act="accNo" data-id="${id}">Recusar</button><button class="btn pri" data-act="ok">Liberar acesso</button></div>`,()=>salvando(async()=>{await q(sb.rpc('aprovar_acesso',{p_pedido:id,p_perfil:val('apf')}));close();await recarrega(`Acesso liberado para ${nm(m)}.`)}));
+  <div class="err" id="err"></div><div class="acts ft"><button class="btn" data-act="close">Voltar</button><button class="btn no" data-act="accNo" data-id="${id}">Recusar</button><button class="btn pri" data-act="ok">Liberar acesso</button></div>`,()=>salvando(async()=>{await q(sb.rpc('aprovar_acesso',{p_pedido:id,p_perfil:val('apf')}));close();await recarrega(`Acesso liberado para ${nm(m)}.`)}));
 }
 function conta(){
   const m=S.me;
