@@ -858,7 +858,7 @@ telas.carga=function(){
 const geralH=all=>`<table class="stack"><thead><tr><th>Item</th><th>Patrimônio</th><th>Local</th><th class="num">Qtd</th><th>Estado</th></tr></thead><tbody>${all.map(i=>`<tr class="click" data-act="item" data-id="${i.id}"><td><b>${esc(i.nome)}</b>${obsIt(i)}</td><td data-l="Patrimônio">${esc(i.patrimonio||'—')}</td><td data-l="Local">${esc(locDe(i.local_id).nome)}${i.compartimento?' · '+esc(i.compartimento):''}</td><td data-l="Quantidade" class="num">${i.quantidade}</td><td data-l="Estado">${esc(i.estado)}</td></tr>`).join('')||'<tr><td>Nada encontrado.</td></tr>'}</tbody></table>`;
 function localV(l){
   const T=hoje(),r=desig(T,'local',l.id),c=confDe(l.id,T),its=itensDe(l.id);
-  return `<button class="btn sm" data-act="voltar">‹ Carga</button><div class="bar" style="margin-top:12px"><div><h1>${esc(l.nome)}</h1><p class="sub">${esc(l.tipo)}${l.descricao?' · '+esc(l.descricao):''} · responsável hoje: ${r?esc(nmi(r)):'não designado'} · ${c?'conferido hoje por '+esc(nmi(c.militar_id)):'<span style="color:var(--amb)">conferência pendente</span>'}</p></div><div class="acts" style="margin:0">${!c&&podeConferir(l)?`<button class="btn pri" data-act="conf" data-id="${l.id}">Conferir agora</button>`:''}${recEditH(l,T)}${l.viatura?`<button class="btn" data-act="vtrSol" data-id="${l.id}">Solicitar manutenção da viatura</button>`:''}${adm()?`<button class="btn" data-act="itemEd" data-id="${l.id}">Incluir item</button><button class="btn" data-act="locEd" data-id="${l.id}">Editar local</button>`:''}</div></div>
+  return `<button class="btn sm" data-act="voltar">‹ Carga</button><div class="bar" style="margin-top:12px"><div><h1>${esc(l.nome)}</h1><p class="sub">${esc(l.tipo)}${l.descricao?' · '+esc(l.descricao):''} · responsável hoje: ${r?esc(nmi(r)):'não designado'} · ${c?'conferido hoje por '+esc(nmi(c.militar_id)):'<span style="color:var(--amb)">conferência pendente</span>'}</p></div><div class="acts" style="margin:0">${!c&&podeConferir(l)?`<button class="btn pri" data-act="conf" data-id="${l.id}">Conferir agora</button>`:''}${recEditH(l,T)}${l.viatura?`<button class="btn" data-act="vtrSol" data-id="${l.id}">Solicitar manutenção da viatura</button>`:''}${podeMover()&&its.length&&(l.compartimentos||[]).length?`<button class="btn" data-act="boxLote" data-id="${l.id}">Mover entre boxes</button>`:''}${adm()?`<button class="btn" data-act="itemEd" data-id="${l.id}">Incluir item</button><button class="btn" data-act="locEd" data-id="${l.id}">Editar local</button>`:''}</div></div>
   ${l.viatura?`<h2>Capacidade de emprego</h2>${vtrLinha(l)}${!chkDe(l.id,T)&&podeMec(l)?`<div class="acts"><button class="btn pri sm" data-act="vtrChk" data-id="${l.id}">Checklist mecânico e elétrico</button></div>`:''}<details class="hist"><summary>Histórico de checklists</summary>${S.vchk.filter(x=>x.local_id===l.id).map(x=>`<div class="day"><b style="font-size:15px">${fmtS(x.data)}</b><div>${esc(x.situacao)} · ${km(x.hodometro)} km · ${esc(x.combustivel)} · ${esc(nmi(x.militar_id))}${Object.entries(x.alteracoes||{}).map(([k,v])=>`<div class="meta">${esc(k)}: ${esc(v)}</div>`).join('')}</div></div>`).join('')||'<p class="meta">Nenhum.</p>'}</details>`:''}
   ${empAviso(l.id)}<h2>Material</h2><p class="meta">Toque em um item para ver foto, histórico e ações.</p>${matH(l,its)}
   <h2>Movimentações deste local</h2>${movH(S.mov.filter(m=>m.local_id===l.id).slice(0,12))}`;
@@ -868,7 +868,7 @@ async function itemV(iid){
   const hist=S.mov.filter(m=>m.item_id===iid).slice(0,8),sols=S.sol.filter(x=>x.item_id===iid);
   modal(`<div class="photo${i.foto_path?'':' e'}" data-foto="${esc(i.foto_path||'')}">${i.foto_path?'':ICAM}</div><div class="f" style="margin-top:8px"><label for="upI">${i.foto_path?'Trocar foto':'Adicionar foto do equipamento'}</label><input type="file" id="upI" accept="image/*"></div>
   <h3 style="margin-top:6px">${esc(i.nome)}</h3><p class="meta">${esc(l.nome)}${i.compartimento?' · '+esc(i.compartimento):''} · ${i.patrimonio?esc(i.patrimonio):i.consumivel?'Consumível · mínimo '+i.estoque_minimo:'sem patrimônio'} · ${i.quantidade} un.${empQ(i.id)?' ('+empQ(i.id)+' emprestado)':''} · ${chipEst(i.estado)}</p>${i.observacoes?`<div class="auto a-ok" style="white-space:pre-line"><b>Observações:</b> ${esc(i.observacoes)}</div>`:''}
-  <div class="acts">${i.consumivel?`<button class="btn pri sm" data-act="cons" data-id="${iid}">Registrar consumo</button><button class="btn sm" data-act="repo" data-id="${iid}">Solicitar reposição</button>`:`<button class="btn sm" data-act="manut" data-id="${iid}">Comunicar dano / manutenção</button>`}${podeMover()?`<button class="btn sm" data-act="transf" data-id="${iid}">Movimentar</button>`:''}${adm()?`<button class="btn sm no" data-act="retirar" data-id="${iid}">Retirar da carga</button>`:''}${adm()?`<button class="btn sm" data-act="itTipo" data-id="${iid}">Editar item e quantidade</button>`:''}</div>
+  <div class="acts">${i.consumivel?`<button class="btn pri sm" data-act="cons" data-id="${iid}">Registrar consumo</button><button class="btn sm" data-act="repo" data-id="${iid}">Solicitar reposição</button>`:`<button class="btn sm" data-act="manut" data-id="${iid}">Comunicar dano / manutenção</button>`}${podeMover()&&(l.compartimentos||[]).length?`<button class="btn sm" data-act="boxMv" data-id="${iid}">Mudar de box</button>`:''}${podeMover()?`<button class="btn sm" data-act="transf" data-id="${iid}">Movimentar</button>`:''}${adm()?`<button class="btn sm no" data-act="retirar" data-id="${iid}">Retirar da carga</button>`:''}${adm()?`<button class="btn sm" data-act="itTipo" data-id="${iid}">Editar item e quantidade</button>`:''}</div>
   ${sols.length?`<h2>Solicitações</h2>${sols.map(x=>`<div class="meta">${fmt(x.data)} · ${x.tipo==='manut'?'Manutenção: '+esc((x.detalhes||{}).defeito||''):'Reposição de '+x.quantidade} · ${esc(x.status)}</div>`).join('')}`:''}
   <h2>Histórico</h2>${movH(hist)}<div class="acts"><button class="btn" data-act="close">Fechar</button></div>`,null);
   pintaFotos();
@@ -1003,7 +1003,7 @@ function solOk(id){
 /* ---------- ações e carga de dados da parte 3a ---------- */
 Object.assign(P2,{supGo:()=>{S.tela='carga';S.local=null;S.car='sup';render();scrollTo(0,0)},
   rel:relV,conf:d=>conf(d.id),vtrChk:d=>vtrChk(d.id),local:d=>{S.tela='carga';S.local=d.id;close();render();scrollTo(0,0)},voltar:()=>{S.local=null;render()},
-  car:d=>{S.car=d.k;S.local=null;render()},item:d=>itemV(d.id),itTipo:d=>itTipo(d.id),cons:d=>consumo(d.id),repo:d=>repo(d.id),manut:d=>manut(d.id),transf:d=>transf(d.id),
+  car:d=>{S.car=d.k;S.local=null;render()},item:d=>itemV(d.id),itTipo:d=>itTipo(d.id),boxMv:d=>boxMv(d.id),boxLote:d=>boxLote(d.id),cons:d=>consumo(d.id),repo:d=>repo(d.id),manut:d=>manut(d.id),transf:d=>transf(d.id),
   itemEd:d=>itemEd(d.id),locEd:d=>locEd(d.id),empEd,recibo:d=>recibo(d.id),devol:d=>devol(d.id),imprime,solNova,solEnv:d=>solEnv(d.id),solOk:d=>solOk(d.id),
   tudo:()=>document.querySelectorAll('#sheet [data-q]').forEach(i=>i.value=i.dataset.q),
   vok:()=>{document.querySelectorAll('#sheet [data-vi]').forEach(s=>{s.value='ok';$('#vo'+s.dataset.vi).style.display='none'});$('#vpl').style.display='none'}
@@ -1336,6 +1336,32 @@ function itemEd(lid){
     if(mais){itemEd(l.id);$('#sei').value=sei||'';$('#just').value=just||'';$('#imais').checked=true;if(bx)$('#ib').value=bx}}));
   const pb=()=>{const l=locDe(val('il')),bs=(l&&l.compartimentos)||[];$('#ibw').style.display=bs.length?'block':'none';$('#ib').innerHTML='<option value="">Sem box</option>'+opts(bs.map(b=>[b,b]),'')};$('#il').onchange=pb;pb();
 }
+/* ---------- mover itens entre boxes (comando, auxiliar e chefe de serviço) ---------- */
+const boxOpts=(l,sel,extra)=>{const bs=[...new Set(((l&&l.compartimentos)||[]).concat(extra||[]).filter(Boolean))];return bs.map(b=>`<option value="${esc(b)}" ${b===sel?'selected':''}>${esc(b)}</option>`).join('')+`<option value="" ${!sel?'selected':''}>Sem box</option>`};
+function boxMv(iid){
+  const i=itDe(iid),l=locDe(i.local_id),b0=i.compartimento||'';
+  modal(`<h3>Mudar de box</h3><p class="meta">${esc(i.nome)} · ${esc(l.nome)}<br>Está em: <b>${esc(b0||'sem box')}</b></p><div class="f"><label for="bd">Levar para</label><select id="bd">${boxOpts(l,b0,[b0])}</select></div>${foot('Mudar de box')}`,()=>salvando(async()=>{
+    const b1=val('bd');if(b1===b0)return err('Escolha um box diferente do atual.');
+    await q(sb.from('itens').update({compartimento:b1||null}).eq('id',iid));
+    await mov('Mudança de box',`${i.nome} em ${l.nome}: ${b0||'sem box'} → ${b1||'sem box'}`,{local_id:l.id,item_id:iid});
+    close();await recarrega(`${i.nome} agora está em ${b1||'sem box'}.`);itemV(iid)}));
+}
+function boxLote(lid){
+  const l=locDe(lid),its=itensDe(lid),bs=gruposBox(l,its).map(x=>x[0]||'');
+  const lista=o=>its.filter(i=>(i.compartimento||'')===o).map(i=>`<label class="opt"><input type="checkbox" data-bi="${i.id}"><span>${esc(i.nome)} <span class="meta">· ${i.quantidade} un.</span></span></label>`).join('')||'<p class="meta">Nenhum item neste box.</p>';
+  modal(`<h3>Mover entre boxes</h3><p class="meta">${esc(l.nome)}. Escolha o box de origem, marque os itens e o box de destino.</p>
+  <div class="f"><label for="bo">Box de origem</label><select id="bo">${bs.map(b=>`<option value="${esc(b)}">${esc(b||'Sem box')}</option>`).join('')}</select></div>
+  <div class="rowx" style="align-items:center"><b>Itens</b><button class="btn sm" data-act="bxTodos">Marcar todos</button></div><div id="bl" style="margin:6px 0 12px">${lista(bs[0]||'')}</div>
+  <div class="f"><label for="bd">Box de destino</label><select id="bd">${boxOpts(l,'')}</select></div>${foot('Mover itens')}`,()=>salvando(async()=>{
+    const o=val('bo'),d=val('bd'),ids=[...document.querySelectorAll('#sheet [data-bi]:checked')].map(x=>x.dataset.bi);
+    if(!ids.length)return err('Marque pelo menos um item.');if(d===o)return err('O destino é o mesmo box de origem.');
+    await q(sb.from('itens').update({compartimento:d||null}).in('id',ids));
+    const nomes=ids.map(x=>itDe(x).nome);
+    await mov('Mudança de box',`${l.nome}: ${o||'sem box'} → ${d||'sem box'}: ${nomes.join(', ')}`,{local_id:lid});
+    close();await recarrega(`${ids.length} item(ns) movido(s) para ${d||'sem box'}.`)}));
+  $('#bo').onchange=()=>{$('#bl').innerHTML=lista(val('bo'))};
+}
+P2.bxTodos=()=>{const cs=[...document.querySelectorAll('#sheet [data-bi]')],v=cs.some(c=>!c.checked);cs.forEach(c=>c.checked=v)};
 function itTipo(iid){
   const i=itDe(iid);
   modal(`<h3>Cadastro do item</h3><div class="f"><label for="tn">Nome</label><input id="tn" value="${esc(i.nome)}"></div><div class="f2"><div class="f"><label for="tq2">Quantidade em carga</label><input id="tq2" type="number" inputmode="numeric" min="${empQ(iid)}" value="${i.quantidade}"></div><div class="f"><label for="tp2">Patrimônio</label><input id="tp2" value="${esc(i.patrimonio||'')}"></div></div>${(locDe(i.local_id).compartimentos||[]).length||i.compartimento?`<div class="f"><label for="tb2">Box</label><select id="tb2"><option value="">Sem box</option>${opts([...new Set((locDe(i.local_id).compartimentos||[]).concat(i.compartimento?[i.compartimento]:[]))].map(b=>[b,b]),i.compartimento||'')}</select></div>`:''}<div class="f"><label for="tj2">Motivo da alteração de quantidade (opcional)</label><input id="tj2" placeholder="Ex.: recontagem, erro de lançamento"></div><div class="f2"><div class="f"><label for="ik">Tipo de material</label><select id="ik">${opts([['dur','Durável (manutenção)'],['cons','Consumível (reposição)']],i.consumivel?'cons':'dur')}</select></div><div class="f"><label for="im">Estoque mínimo</label><input id="im" type="number" min="0" value="${i.consumivel?esc(i.estoque_minimo):''}"></div></div><div class="f"><label for="io">Observações</label><textarea id="io" rows="3">${esc(i.observacoes||'')}</textarea></div>${foot()}`,()=>salvando(async()=>{
