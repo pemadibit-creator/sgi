@@ -1437,7 +1437,7 @@ function matH(l,its){
   const g=gruposBox(l,its);
   if(!its.length)return tab([]);
   if(g.length===1&&!g[0][0])return tab(its);
-  return g.map(([b,L])=>`<h3 class="gh" style="margin-top:16px">${esc(b||'Sem box')} <span class="meta">· ${L.length} ite${L.length>1?'ns':'m'}</span></h3>${tab(L)}`).join('');
+  return `<p class="meta" style="margin:4px 0">Toque em um box para ver os itens dele.</p>`+g.map(([b,L])=>`<details class="card bx"><summary><h3>${esc(b||'Sem box')}</h3><span class="chip c-none">${L.length} ite${L.length>1?'ns':'m'}</span></summary><div class="bxc">${tab(L)}</div></details>`).join('');
 }
 function conf(lid,cid){
   const l=locDe(lid),its=itensDe(lid),c=cid?S.conf.find(x=>x.id===cid):null,cnt=(c&&c.contagem)||{},g=gruposBox(l,its),comBox=g.some(x=>x[0]);
