@@ -1098,20 +1098,32 @@ const brl=v=>v==null||v===''?'—':Number(v).toLocaleString('pt-BR',{minimumFrac
 telas.receb=function(){
   const ab=S.rec.filter(r=>r.status==='registrado'||r.status==='enviado'),fe=S.rec.filter(r=>r.status==='incorporado'||r.status==='concluido').slice(0,40);
   const card=r=>{const l=locDe(r.local_id);return `<div class="card rec"><div class="thumb" data-foto="${esc(r.foto_path||'')}">${r.foto_path?'':ICAIXA}</div><div style="flex:1"><div class="row"><h3>${esc(r.descricao)}</h3><span class="chip ${STR[r.status][0]}">${STR[r.status][1]}</span></div><div class="meta">${fmt(r.data)} · ${r.quantidade} un.${r.fornecedor?' · '+esc(r.fornecedor):''} · NF ${esc(r.nota_fiscal)} · R$ ${brl(r.valor)}</div>${r.status==='concluido'?`<div class="meta">Destino final: ${esc(r.destino_final||'')}${r.sei?' · SEI '+esc(r.sei):''}</div>`:''}<div class="meta">${r.status==='incorporado'&&l?'Incorporado em '+esc(l.nome)+' · ':''}Lançado por ${esc(r.lancado_por?nmi(r.lancado_por):'—')}${r.foto_nf_path?' · foto da NF anexada':''}</div>
-  <div class="acts">${mailSt(r.id)}${adm()&&r.status==='registrado'?`<button class="btn sm pri" data-act="envio" data-id="${r.id}">Preparar envio à Suprimentos</button>`:''}${adm()&&r.status==='enviado'?`<button class="btn sm" data-act="incorp" data-id="${r.id}">Incorporar à carga</button><button class="btn sm" data-act="concl" data-id="${r.id}">Concluir</button>`:''}${r.status!=='registrado'?`<button class="btn sm" data-act="envio" data-id="${r.id}">Ver mensagem</button>`:''}${adm()||(r.lancado_por===S.me.id&&r.status==='registrado')?`<button class="btn sm no" data-act="recDel" data-id="${r.id}">Excluir</button>`:''}</div></div></div>`};
+  <div class="acts">${mailSt(r.id)}${adm()&&r.status==='registrado'?`<button class="btn sm pri" data-act="envio" data-id="${r.id}">Preparar envio à Suprimentos</button>`:''}${adm()&&r.status==='enviado'?`<button class="btn sm" data-act="incorp" data-id="${r.id}">Incorporar à carga</button><button class="btn sm" data-act="concl" data-id="${r.id}">Concluir</button>`:''}${r.status!=='registrado'?`<button class="btn sm" data-act="envio" data-id="${r.id}">Ver mensagem</button>`:''}${adm()||(r.lancado_por===S.me.id&&r.status==='registrado')?`<button class="btn sm" data-act="recEd" data-id="${r.id}">Editar</button>`:''}${adm()||(r.lancado_por===S.me.id&&r.status==='registrado')?`<button class="btn sm no" data-act="recDel" data-id="${r.id}">Excluir</button>`:''}</div></div></div>`};
   return `<div class="bar"><div><h1>Recebimentos</h1><p class="sub">Material entregue por fornecedores: registro, envio à Suprimentos e destino</p></div><button class="btn pri" data-act="recEd">Registrar recebimento</button></div>
   <h2>Em andamento</h2>${ab.map(card).join('')||'<p class="meta">Nenhum.</p>'}<h2>Finalizados</h2>${fe.map(card).join('')||'<p class="meta">Nenhum.</p>'}`;
 };
-function recEd(){
-  modal(`<h3>Registrar recebimento</h3><div class="f"><label for="rd">Descrição do material</label><input id="rd" placeholder="Ex.: 12 abafadores de incêndio florestal"></div><div class="f2"><div class="f"><label for="rq">Quantidade</label><input id="rq" type="number" min="1" value="1"></div><div class="f"><label for="rdt">Data de recebimento</label><input type="date" id="rdt" value="${hoje()}"></div></div>
-  <div class="f"><label for="rf">Fornecedor (opcional)</label><input id="rf"></div><div class="f2"><div class="f"><label for="rn">Nº da nota fiscal</label><input id="rn" inputmode="numeric"></div><div class="f"><label for="rv">Valor total (R$)</label><input id="rv" inputmode="decimal" placeholder="0,00"></div></div>
-  <div class="f"><label for="ri">Foto do material</label><input type="file" id="ri" accept="image/*"></div><div class="f"><label for="rnf">Foto da nota fiscal</label><input type="file" id="rnf" accept="image/*"></div>${foot()}`,()=>salvando(async()=>{
+function recEd(id){
+  const r0=id?S.rec.find(x=>x.id===id):null;if(id&&!r0)return;const r=r0&&{...r0};
+  const v0=r&&r.valor!=null?Number(r.valor).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'';
+  modal(`<h3>${r?'Editar recebimento':'Registrar recebimento'}</h3>${r&&r.status!=='registrado'?`<p class="meta">Situação: ${STR[r.status][1]}. A alteração não reenvia o e-mail já mandado à Suprimentos.</p>`:''}<div class="f"><label for="rd">Descrição do material</label><input id="rd" placeholder="Ex.: 12 abafadores de incêndio florestal" value="${esc(r?r.descricao:'')}"></div><div class="f2"><div class="f"><label for="rq">Quantidade</label><input id="rq" type="number" min="1" value="${r?r.quantidade:1}"></div><div class="f"><label for="rdt">Data de recebimento</label><input type="date" id="rdt" value="${r?r.data:hoje()}"></div></div>
+  <div class="f"><label for="rf">Fornecedor (opcional)</label><input id="rf" value="${esc(r&&r.fornecedor||'')}"></div><div class="f2"><div class="f"><label for="rn">Nº da nota fiscal</label><input id="rn" inputmode="numeric" value="${esc(r?r.nota_fiscal:'')}"></div><div class="f"><label for="rv">Valor total (R$)</label><input id="rv" inputmode="decimal" placeholder="0,00" value="${v0}"></div></div>
+  ${r&&r.status==='concluido'?`<div class="f"><label for="rdf">Destino final</label><input id="rdf" value="${esc(r.destino_final||'')}"></div>`:''}${r&&(r.status==='concluido'||r.status==='incorporado')?`<div class="f"><label for="sei">Documento SEI (opcional)</label><input id="sei" inputmode="numeric" value="${esc(r.sei||'')}"></div>`:''}
+  <div class="f"><label for="ri">Foto do material${r&&r.foto_path?' (já anexada; escolha outra só para trocar)':''}</label><input type="file" id="ri" accept="image/*"></div><div class="f"><label for="rnf">Foto da nota fiscal${r&&r.foto_nf_path?' (já anexada; escolha outra só para trocar)':''}</label><input type="file" id="rnf" accept="image/*"></div>${foot(r?'Salvar alterações':undefined)}`,()=>salvando(async()=>{
     if(!val('rd')||!val('rn'))return err('Informe a descrição do material e o nº da nota fiscal.');
     const v=val('rv')?Number(val('rv').replace(/\./g,'').replace(',','.')):null;if(val('rv')&&isNaN(v))return err('Valor inválido. Use o formato 1.234,56.');
+    if(r&&r.status==='concluido'&&!val('rdf'))return err('Informe o destino final.');
+    let s=null;if(r&&(r.status==='concluido'||r.status==='incorporado')){s=so(val('sei'));if(s&&!seiOk(s))return err('O nº SEI deve ter só números (6 a 12 dígitos).')}
     const k='rec'+Date.now(),f1=$('#ri').files[0],f2=$('#rnf').files[0];
     const p1=f1?await enviaFoto('recebimentos/'+k,f1):null,p2=f2?await enviaFoto('recebimentos/'+k+'nf',f2,1400):null;
-    await q(sb.from('recebimentos').insert({data:val('rdt'),descricao:val('rd'),quantidade:+val('rq')||1,fornecedor:val('rf')||null,nota_fiscal:val('rn'),valor:v,foto_path:p1,foto_nf_path:p2,lancado_por:S.me.id}));
-    close();await recarrega('Recebimento registrado. O comando prepara o envio à Suprimentos.')}));
+    const row={data:val('rdt'),descricao:val('rd'),quantidade:+val('rq')||1,fornecedor:val('rf')||null,nota_fiscal:val('rn'),valor:v};
+    if(!r){await q(sb.from('recebimentos').insert({...row,foto_path:p1,foto_nf_path:p2,lancado_por:S.me.id}));close();return recarrega('Recebimento registrado. O comando prepara o envio à Suprimentos.')}
+    if(p1)row.foto_path=p1;if(p2)row.foto_nf_path=p2;
+    if(r.status==='concluido')row.destino_final=val('rdf');if(r.status==='concluido'||r.status==='incorporado')row.sei=s||null;
+    await q(sb.from('recebimentos').update(row).eq('id',r.id));
+    const mud=[['descricao','descrição'],['quantidade','quantidade'],['data','data'],['fornecedor','fornecedor'],['nota_fiscal','NF'],['valor','valor'],['destino_final','destino final'],['sei','SEI']].filter(([c])=>c in row&&String(row[c]??'')!==String(r[c]??'')).map(x=>x[1]);
+    if(p1)mud.push('foto do material');if(p2)mud.push('foto da NF');
+    if(mud.length)await mov('Recebimento editado',`${row.descricao} (NF ${row.nota_fiscal}): ${mud.join(', ')} alterado(s)`,{});
+    close();await recarrega(mud.length?'Recebimento atualizado.':'Nada foi alterado.')}));
 }
 function concl(id){
   const r=S.rec.find(x=>x.id===id);
@@ -1210,7 +1222,7 @@ function tratEd(id){
 
 /* ---------- ações e dados da parte 3b ---------- */
 Object.assign(P2,{
-  epiEd:d=>epiEd(d.id),epiLote,epiEnv,recEd,envio:d=>envio(d.id),concl:d=>concl(d.id),incorp:d=>incorp(d.id),
+  epiEd:d=>epiEd(d.id),epiLote,epiEnv,recEd:d=>recEd(d.id),envio:d=>envio(d.id),concl:d=>concl(d.id),incorp:d=>incorp(d.id),
   canTab:d=>{S.can=d.k;render()},cdia:d=>{S.cdia=addD(S.cdia||hoje(),+d.n);render()},semana:d=>{S.sem=addD(segDe(S.sem||hoje()),+d.n);render()},canCfg,
   cao:d=>cao(d.id),caoEd:d=>caoEd(d.id),vetEd:d=>vetEd(d.id),tratEd:d=>tratEd(d.id),certEd:d=>certEd(d.id),recCao:d=>recCao(d.id),
   tratOk:async d=>{try{await q(sb.from('caes_tratamentos').update({feito_em:hoje()}).eq('id',d.id));await recarrega('Tratamento marcado como feito.');cao(d.c)}catch(e){toast(traduz(e))}},
