@@ -507,7 +507,7 @@ function pedCard(p,dec){
   const ck=ve&&p.tipo==='folga'?checaFolga(p):null;
   const rw=ve&&p.tipo==='troca'?[[per,p.data],[p.solicitante_id,p.data_solicitada]].filter(([x])=>!String(x).startsWith('ext:')).flatMap(([x,d])=>descanso(x,d,p).map(y=>`${nmi(x)} sem 24 h de descanso (${fmtS(d)} e ${fmtS(y)})`)):[];
   const meu=(p.criado_por||p.solicitante_id)===S.me.id;
-  const bts=[p.status==='pendente'&&cmt()&&dec?`<button class="btn pri sm" data-act="dec" data-id="${p.id}">Avaliar e decidir</button>`:'',p.tipo!=='outros'&&dec?`<button class="btn sm" data-act="cartao" data-id="${p.id}">Ver efetivo previsto</button>`:'',dec&&cmt()&&arqOk(p)?`<button class="btn sm" data-act="pedArq" data-id="${p.id}">Excluir da tela</button>`:'',p.tipo==='ferias'&&p.status==='deferido'&&adm()?`<button class="btn sm" data-act="ferPedEd" data-id="${p.id}">Editar férias</button>`:'',meu?`<button class="btn sm no" data-act="pedDel" data-id="${p.id}">Excluir pedido</button>`:''].filter(Boolean);
+  const bts=[p.status==='pendente'&&cmt()&&dec?`<button class="btn pri sm" data-act="dec" data-id="${p.id}">Avaliar e decidir</button>`:'',p.tipo!=='outros'&&dec?`<button class="btn sm" data-act="cartao" data-id="${p.id}">Ver efetivo previsto</button>`:'',dec&&cmt()&&p.status!=='pendente'&&p.tipo!=='ferias'?`<button class="btn sm" data-act="pedEdit" data-id="${p.id}">Editar pedido</button>`:'',dec&&cmt()&&arqOk(p)?`<button class="btn sm" data-act="pedArq" data-id="${p.id}">Excluir da tela</button>`:'',p.tipo==='ferias'&&p.status==='deferido'&&adm()?`<button class="btn sm" data-act="ferPedEd" data-id="${p.id}">Editar férias</button>`:'',meu?`<button class="btn sm no" data-act="pedDel" data-id="${p.id}">Excluir pedido</button>`:''].filter(Boolean);
   return `<div class="card"><div class="row"><div><h3>${tit}</h3><div class="meta">${TIPOP[p.tipo]} · ${det}${p.sei?' · SEI '+esc(p.sei):''}</div>${p.obs?`<div class="meta">Obs. do militar: ${esc(p.obs)}</div>`:''}${p.obs_cmt?`<div class="meta">Obs. do comandante: ${esc(p.obs_cmt)}</div>`:''}${ck?`<div class="auto ${ck.ok===1?'a-ok':ck.ok===0?'a-mid':'a-bad'}">Verificação automática: ${esc(ck.txt)}</div>`:''}${rw.length?`<div class="auto a-bad">Verificação automática: ${rw.map(esc).join('; ')}</div>`:''}</div>${chipSt(p.status)}</div>${bts.length?`<div class="acts">${bts.join('')}</div>`:''}</div>`;
 }
 function diaH(d,p){
@@ -687,6 +687,42 @@ function decidir(id){
   modal(`<h3>Avaliar pedido</h3>${pedCard(p,0)}${cartaoH(p)}${remH(p)}<div class="f" style="margin-top:14px"><label for="oc">Observação do comandante (opcional)</label><textarea id="oc" rows="2"></textarea></div><div class="err" id="err"></div><div class="acts ft"><button class="btn" data-act="close">Voltar</button><button class="btn no" data-act="decV" data-v="indeferido">Indeferir</button><button class="btn pri" data-act="decV" data-v="deferido">Deferir</button></div>`,null);
   $('#sheet').onchange=ev=>{if(ev.target.name==='rem'){const [mid,sai]=ev.target.value.split('|');p.rem=mid?{militar_id:mid,data:p.data,deixa_data:sai||null}:null;const c=$('#sheet .dia');if(c)c.outerHTML=diaH(p.data,p);$('#remDias').innerHTML=p.rem&&p.rem.deixa_data?`<p class="meta">Plantão que ${esc(nmi(mid))} deixa:</p>`+diaH(p.rem.deixa_data,p):''}};
 }
+/* ---------- editar pedido já decidido (só o comandante) ---------- */
+function pedEdit(id){
+  const p=S.ped.find(x=>x.id===id);if(!p||!cmt())return;
+  const r=S.rem.find(x=>x.pedido_id===p.id),T=[['24','24 h'],['12D','12 h diurno'],['12N','12 h noturno']];
+  const mo=ativos().filter(m=>m.id!==p.solicitante_id).sort(cmp).map(m=>[m.id,nmi(m.id)]);
+  modal(`<h3>Editar pedido decidido</h3><p class="meta">${TIPOP[p.tipo]} de <b>${esc(nmi(p.solicitante_id))}</b> · ${p.status}${p.decidido_em?' em '+fmt(p.decidido_em.slice(0,10)):''}</p>
+  ${p.tipo==='troca'?`<div class="f2"><div class="f"><label for="pd">Plantão do solicitante</label><input type="date" id="pd" value="${p.data||''}"></div><div class="f"><label for="pds">Plantão solicitado</label><input type="date" id="pds" value="${p.data_solicitada||''}"></div></div>
+   ${p.permutante_ext?`<p class="meta">Permutante de fora: ${esc((p.permutante_ext.posto||'')+' '+(p.permutante_ext.nome||''))}</p>`:`<div class="f"><label for="pp">Permutante</label><select id="pp">${opts(mo,p.permutante_id)}</select></div>`}`:''}
+  ${p.tipo==='folga'?`<div class="f"><label for="pd">Data da folga</label><input type="date" id="pd" value="${p.data||''}"></div>`:''}
+  ${p.tipo==='troca'||p.tipo==='folga'?`<div class="f"><label for="pt">Turno</label><select id="pt">${opts(T,p.turno||'24')}</select></div>`:''}
+  ${p.tipo==='outros'?`<div class="f"><label for="pa">Assunto</label><input id="pa" value="${esc(p.assunto||'')}"></div><div class="f"><label for="pd">Data (opcional)</label><input type="date" id="pd" value="${p.data||''}"></div>`:''}
+  <div class="f"><label>Decisão</label><label class="opt"><input type="radio" name="pv" value="deferido" ${p.status==='deferido'?'checked':''}><span>Deferido</span></label><label class="opt"><input type="radio" name="pv" value="indeferido" ${p.status==='indeferido'?'checked':''}><span>Indeferido</span></label></div>
+  <div class="f"><label for="poc">Observação do comandante</label><textarea id="poc" rows="2">${esc(p.obs_cmt||'')}</textarea></div>
+  ${r?`<div class="warn">${esc(nmi(r.militar_id))} está remanejado para cobrir ${fmtS(r.data)}. Se a data mudar ou o pedido for indeferido, esse remanejamento é desfeito.</div>`:''}
+  <p class="meta">O militar é avisado da alteração.</p>${foot('Salvar alterações')}`,()=>salvando(async()=>{
+    const v=(document.querySelector('#sheet [name=pv]:checked')||{}).value||p.status,row={status:v,obs_cmt:val('poc')||null};
+    if($('#pd'))row.data=val('pd')||null;if($('#pds'))row.data_solicitada=val('pds')||null;if($('#pp'))row.permutante_id=val('pp')||null;if($('#pt'))row.turno=val('pt');if($('#pa'))row.assunto=val('pa')||null;
+    if((p.tipo==='troca'||p.tipo==='folga')&&!row.data)return err('Informe a data.');if(p.tipo==='troca'&&(!row.data_solicitada||(!p.permutante_ext&&!row.permutante_id)))return err('Informe o plantão solicitado e o permutante.');
+    if(p.tipo==='troca'&&row.data===row.data_solicitada)return err('Os dois plantões não podem ser no mesmo dia.');
+    const mud=Object.keys(row).filter(k=>String(row[k]??'')!==String(p[k]??''));if(!mud.length){close();return toast('Nada foi alterado.')}
+    if(v!==p.status)row.obs_cmt=[row.obs_cmt,`Decisão alterada de ${p.status} para ${v} em ${fmt(hoje())}.`].filter(Boolean).join(' ');
+    const desfaz=r&&(v==='indeferido'||(row.data&&row.data!==p.data));
+    await q(sb.from('pedidos').update(row).eq('id',p.id));
+    if(desfaz){await q(sb.from('remanejamentos').delete().eq('pedido_id',p.id));TOUCH.add('remanejamentos')}
+    close();await recarrega('Pedido atualizado.'+(desfaz?' O remanejamento ligado a ele foi desfeito.':''));
+    const n=S.ped.find(x=>x.id===p.id);
+    if(n&&n.tipo==='folga'&&n.status==='deferido'&&!S.rem.some(x=>x.pedido_id===n.id)&&!mil(n.solicitante_id).canil_equipe&&checaFolga(n).ok===0)remEsc(n.id);
+  }));
+}
+function remEsc(id){
+  const p=S.ped.find(x=>x.id===id);delete p.rem;decP=p;
+  modal(`<h3>Remanejar para a nova data?</h3><p class="meta">A folga de ${esc(nmi(p.solicitante_id))} agora é em ${fmt(p.data)} e o plantão fica abaixo do mínimo.</p>${cartaoH(p)}${remH(p)}<div class="err" id="err"></div><div class="acts ft"><button class="btn" data-act="close">Agora não</button><button class="btn pri" data-act="remOk">Confirmar</button></div>`,null);
+  $('#sheet').onchange=ev=>{if(ev.target.name==='rem'){const [mid,sai]=ev.target.value.split('|');p.rem=mid?{militar_id:mid,data:p.data,deixa_data:sai||null}:null;const c=$('#sheet .dia');if(c)c.outerHTML=diaH(p.data,p);$('#remDias').innerHTML=p.rem&&p.rem.deixa_data?`<p class="meta">Plantão que ${esc(nmi(mid))} deixa:</p>`+diaH(p.rem.deixa_data,p):''}};
+}
+async function remOk(){const p=decP;if(!p)return;if(!p.rem){close();return}
+  try{await q(sb.from('remanejamentos').insert({pedido_id:p.id,militar_id:p.rem.militar_id,data:p.rem.data,deixa_data:p.rem.deixa_data}));const t=`${nmi(p.rem.militar_id)} remanejado para ${fmtS(p.data)}.`;delete p.rem;decP=null;close();TOUCH.add('remanejamentos');await recarrega(t)}catch(e){err(traduz(e))}}
 async function decV(v){
   const p=decP;if(!p)return;
   const bs=document.querySelectorAll('#sheet [data-act=decV]');bs.forEach(b=>b.disabled=true);
@@ -1053,7 +1089,7 @@ function solOk(id){
 /* ---------- ações e carga de dados da parte 3a ---------- */
 Object.assign(P2,{supGo:()=>{S.tela='carga';S.local=null;S.car='sup';render();scrollTo(0,0)},
   rel:relV,conf:d=>conf(d.id),vtrChk:d=>vtrChk(d.id),local:d=>{S.tela='carga';S.local=d.id;close();render();scrollTo(0,0)},voltar:()=>{S.local=null;render()},
-  car:d=>{S.car=d.k;S.local=null;render()},item:d=>itemV(d.id),itTipo:d=>itTipo(d.id),boxMv:d=>boxMv(d.id),ordEd:d=>ordEd(d.id),lfLimpa:()=>{S.lq='';S.lf='';S.lb=null;render()},ordMv:d=>window.__ord&&window.__ord.mv(+d.k,+d.d),boxLote:d=>boxLote(d.id),cons:d=>consumo(d.id),repo:d=>repo(d.id),manut:d=>manut(d.id),transf:d=>transf(d.id),
+  car:d=>{S.car=d.k;S.local=null;render()},item:d=>itemV(d.id),itTipo:d=>itTipo(d.id),boxMv:d=>boxMv(d.id),ordEd:d=>ordEd(d.id),pedEdit:d=>pedEdit(d.id),remOk:()=>remOk(),lfLimpa:()=>{S.lq='';S.lf='';S.lb=null;render()},ordMv:d=>window.__ord&&window.__ord.mv(+d.k,+d.d),boxLote:d=>boxLote(d.id),cons:d=>consumo(d.id),repo:d=>repo(d.id),manut:d=>manut(d.id),transf:d=>transf(d.id),
   itemEd:d=>itemEd(d.id),locEd:d=>locEd(d.id),empEd,recibo:d=>recibo(d.id),devol:d=>devol(d.id),imprime,solNova,solEnv:d=>solEnv(d.id),solOk:d=>solOk(d.id),
   tudo:()=>document.querySelectorAll('#sheet [data-q]').forEach(i=>i.value=i.dataset.q),
   vok:()=>{document.querySelectorAll('#sheet [data-vi]').forEach(s=>{s.value='ok';$('#vo'+s.dataset.vi).style.display='none'});$('#vpl').style.display='none'}
