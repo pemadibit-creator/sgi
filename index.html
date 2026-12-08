@@ -477,6 +477,26 @@ const planoAt=()=>S.planos[S.anoF]||null;
 /* ---------- cartões de pedido ---------- */
 const chipSt=s=>`<span class="chip ${s==='deferido'?'c-ok':s==='indeferido'?'c-no':'c-pend'}">${s==='pendente'?'Aguardando':s==='deferido'?'Deferido':'Indeferido'}</span>`;
 const vePedidos=()=>adm()||!!(previstos(hoje()).chefe===S.me.id);
+/* ---------- busca e filtros nos pedidos ---------- */
+const pedVer=ve=>S.pver||(ve?'todos':'meus');
+const pedTodosOk=ve=>ve||S.ped_t!=='outros';
+function pedFiltH(ve){const v=pedVer(ve),tod=pedTodosOk(ve);
+  return `<div class="card" style="padding:12px;margin:0 0 12px"><div class="f" style="margin:0 0 8px"><label for="pq">Buscar</label><input id="pq" type="search" placeholder="Militar, data (ex.: 24/12), turno, observação…" value="${esc(S.pq||'')}" autocomplete="off"></div>
+  <div class="f2" style="margin:0"><div class="f" style="margin:0"><label for="pvr">Mostrar</label><select id="pvr"><option value="meus" ${v==='meus'||!tod?'selected':''}>Os que me envolvem</option>${tod?`<option value="todos" ${v==='todos'?'selected':''}>Todos do pelotão</option>`:''}<option value="ala" ${v==='ala'?'selected':''} ${tod?'':'disabled'}>Da minha ala</option></select></div>
+  <div class="f" style="margin:0"><label for="ppr">Período</label><select id="ppr">${[['todos','Qualquer data'],['prox','Próximos (de hoje em diante)'],['pass','Já passados'],['mes','Este mês'],['prox30','Próximos 30 dias']].map(([k,t])=>`<option value="${k}" ${(S.pper||'todos')===k?'selected':''}>${t}</option>`).join('')}</select></div></div>
+  ${S.ped_t==='outros'&&!ve?'<p class="meta" style="margin:8px 0 0">Pedidos do tipo "Outros" podem tratar de assuntos pessoais: cada militar vê só os seus.</p>':''}</div>`}
+function pedLista(ve){
+  const v=pedTodosOk(ve)?pedVer(ve):'meus',eu=S.me.id,minhaAla=S.me.ala_id,qq=semAc(S.pq).trim(),per=S.pper||'todos',H=hoje();
+  const fimP=p=>p.data_fim||p.data_solicitada||p.data;
+  let L=S.ped.filter(p=>!p.arquivado_em&&p.tipo===S.ped_t);
+  L=L.filter(p=>v==='todos'||(v==='ala'?[p.solicitante_id,p.permutante_id].some(id=>id&&(id===eu||(minhaAla&&mil(id).ala_id===minhaAla))):p.solicitante_id===eu||p.permutante_id===eu));
+  if(S.fil!=='todos')L=L.filter(p=>p.status===S.fil);
+  if(per==='prox')L=L.filter(p=>fimP(p)>=H);else if(per==='pass')L=L.filter(p=>fimP(p)<H);else if(per==='mes')L=L.filter(p=>(p.data||'').slice(0,7)===H.slice(0,7)||(fimP(p)||'').slice(0,7)===H.slice(0,7));else if(per==='prox30')L=L.filter(p=>fimP(p)>=H&&p.data<=addD(H,30));
+  if(qq)L=L.filter(p=>semAc([nmi(p.solicitante_id),p.permutante_id?nmi(p.permutante_id):'',fmt(p.data),p.data_solicitada?fmt(p.data_solicitada):'',p.data_fim?fmt(p.data_fim):'',p.turno,p.modalidade,p.assunto,p.obs,p.obs_cmt,p.status,p.justificativa].join(' ')).includes(qq));
+  L.sort((a,b)=>(b.status==='pendente')-(a.status==='pendente')||(a.criado_em<b.criado_em?1:-1));
+  const n=L.length;
+  return (qq||per!=='todos'?`<p class="meta" style="margin:0 0 8px">${n} pedido${n===1?'':'s'} encontrado${n===1?'':'s'}.</p>`:'')+(L.map(p=>pedCard(p,1)).join('')||'<p class="meta">Nenhum pedido com estes filtros.</p>');
+}
 function pedCard(p,dec){
   if(p.arquivado_em)return '';
   const per=p.permutante_id||('ext:'+p.id);
@@ -557,15 +577,12 @@ escala(){
 },
 pedidos(){
   const ve=vePedidos();
-  let L=S.ped.filter(p=>!p.arquivado_em&&p.tipo===S.ped_t&&(ve||p.solicitante_id===S.me.id||p.permutante_id===S.me.id));
-  if(S.fil!=='todos')L=L.filter(p=>p.status===S.fil);
-  L.sort((a,b)=>(b.status==='pendente')-(a.status==='pendente')||(a.criado_em<b.criado_em?1:-1));
   const cnt=k=>S.ped.filter(p=>p.tipo===k&&p.status==='pendente'&&(ve||p.solicitante_id===S.me.id)).length;
-  return `<div class="bar"><div><h1>Pedidos</h1><p class="sub">${ve?'Todos os pedidos do pelotão':'Seus pedidos e as trocas em que você é permutante'}</p></div><button class="btn pri" data-act="novo">Novo pedido</button></div>
+  return `<div class="bar"><div><h1>Pedidos</h1><p class="sub">Trocas, folgas, férias e outros pedidos · use a busca e os filtros</p></div><button class="btn pri" data-act="novo">Novo pedido</button></div>
   <div class="seg">${Object.entries({troca:'Trocas',folga:'Folgas',ferias:'Férias',outros:'Outros'}).map(([k,t])=>`<button class="${S.ped_t===k?'on':''}" data-act="pedT" data-k="${k}">${t}${cnt(k)?' ('+cnt(k)+')':''}</button>`).join('')}</div>
   ${S.ped_t==='ferias'?planoH()+'<h2>Pedidos avulsos de férias</h2><p class="meta">Pedidos fora do plano anual.</p>':''}
   <div class="seg" style="margin-top:0">${['todos','pendente','deferido','indeferido'].map(k=>`<button class="${S.fil===k?'on':''}" data-act="fil" data-k="${k}">${{todos:'Todos',pendente:'Aguardando',deferido:'Deferidos',indeferido:'Indeferidos'}[k]}</button>`).join('')}</div>
-  ${L.map(p=>pedCard(p,1)).join('')||'<p class="meta">Nenhum pedido neste filtro.</p>'}${cmt()&&S.ped.some(arqOk)?`<div class="acts"><button class="btn" data-act="pedArqTodos">Excluir da tela os decididos há mais de 30 dias (${S.ped.filter(arqOk).length})</button></div>`:''}`;
+  ${pedFiltH(ve)}<div id="pedL">${pedLista(ve)}</div>${cmt()&&S.ped.some(arqOk)?`<div class="acts ft"><button class="btn" data-act="pedArqTodos">Excluir da tela os decididos há mais de 30 dias (${S.ped.filter(arqOk).length})</button></div>`:''}`;
 }});
 function afsH(){
   const T=hoje(),L=S.afs.slice().sort((a,b)=>a.inicio<b.inicio?1:-1),at=L.filter(a=>a.fim>=T),pa=L.filter(a=>a.fim<T).slice(0,30);
@@ -893,7 +910,7 @@ function localV(l){
   const T=hoje(),r=desig(T,'local',l.id),c=confDe(l.id,T),its=itensDe(l.id);
   return `<button class="btn sm" data-act="voltar">‹ Carga</button><div class="bar" style="margin-top:12px"><div><h1>${esc(l.nome)}</h1><p class="sub">${esc(l.tipo)}${l.descricao?' · '+esc(l.descricao):''} · responsável hoje: ${r?esc(nmi(r)):'não designado'} · ${c?'conferido hoje por '+esc(nmi(c.militar_id)):'<span style="color:var(--amb)">conferência pendente</span>'}</p></div><div class="acts" style="margin:0">${!c&&podeConferir(l)?`<button class="btn pri" data-act="conf" data-id="${l.id}">Conferir agora</button>`:''}${recEditH(l,T)}${l.viatura?`<button class="btn" data-act="vtrSol" data-id="${l.id}">Solicitar manutenção da viatura</button>`:''}${adm()&&its.length>1?`<button class="btn" data-act="ordEd" data-id="${l.id}">Ordenar itens</button>`:''}${podeMover()&&its.length&&(l.compartimentos||[]).length?`<button class="btn" data-act="boxLote" data-id="${l.id}">Mover entre boxes</button>`:''}${adm()?`<button class="btn" data-act="itemEd" data-id="${l.id}">Incluir item</button><button class="btn" data-act="locEd" data-id="${l.id}">Editar local</button>`:''}</div></div>
   ${l.viatura?`<h2>Capacidade de emprego</h2>${vtrLinha(l)}${!chkDe(l.id,T)&&podeMec(l)?`<div class="acts"><button class="btn pri sm" data-act="vtrChk" data-id="${l.id}">Checklist mecânico e elétrico</button></div>`:''}<details class="hist"><summary>Histórico de checklists</summary>${S.vchk.filter(x=>x.local_id===l.id).map(x=>`<div class="day"><b style="font-size:15px">${fmtS(x.data)}</b><div>${esc(x.situacao)} · ${km(x.hodometro)} km · ${esc(x.combustivel)} · ${esc(nmi(x.militar_id))}${Object.entries(x.alteracoes||{}).map(([k,v])=>`<div class="meta">${esc(k)}: ${esc(v)}</div>`).join('')}</div></div>`).join('')||'<p class="meta">Nenhum.</p>'}</details>`:''}
-  ${empAviso(l.id)}<h2>Material</h2><p class="meta">Toque em um item para ver foto, histórico e ações.</p>${matH(l,its)}
+  ${empAviso(l.id)}<h2>Material</h2>${its.length>3?filtLocH(l,its):''}<p class="meta">Toque em um item para ver foto, histórico e ações.</p><div id="matL">${matFilt(l,its)}</div>
   <h2>Movimentações deste local</h2>${movH(S.mov.filter(m=>m.local_id===l.id).slice(0,12))}`;
 }
 async function itemV(iid){
@@ -1036,7 +1053,7 @@ function solOk(id){
 /* ---------- ações e carga de dados da parte 3a ---------- */
 Object.assign(P2,{supGo:()=>{S.tela='carga';S.local=null;S.car='sup';render();scrollTo(0,0)},
   rel:relV,conf:d=>conf(d.id),vtrChk:d=>vtrChk(d.id),local:d=>{S.tela='carga';S.local=d.id;close();render();scrollTo(0,0)},voltar:()=>{S.local=null;render()},
-  car:d=>{S.car=d.k;S.local=null;render()},item:d=>itemV(d.id),itTipo:d=>itTipo(d.id),boxMv:d=>boxMv(d.id),ordEd:d=>ordEd(d.id),ordMv:d=>window.__ord&&window.__ord.mv(+d.k,+d.d),boxLote:d=>boxLote(d.id),cons:d=>consumo(d.id),repo:d=>repo(d.id),manut:d=>manut(d.id),transf:d=>transf(d.id),
+  car:d=>{S.car=d.k;S.local=null;render()},item:d=>itemV(d.id),itTipo:d=>itTipo(d.id),boxMv:d=>boxMv(d.id),ordEd:d=>ordEd(d.id),lfLimpa:()=>{S.lq='';S.lf='';S.lb=null;render()},ordMv:d=>window.__ord&&window.__ord.mv(+d.k,+d.d),boxLote:d=>boxLote(d.id),cons:d=>consumo(d.id),repo:d=>repo(d.id),manut:d=>manut(d.id),transf:d=>transf(d.id),
   itemEd:d=>itemEd(d.id),locEd:d=>locEd(d.id),empEd,recibo:d=>recibo(d.id),devol:d=>devol(d.id),imprime,solNova,solEnv:d=>solEnv(d.id),solOk:d=>solOk(d.id),
   tudo:()=>document.querySelectorAll('#sheet [data-q]').forEach(i=>i.value=i.dataset.q),
   vok:()=>{document.querySelectorAll('#sheet [data-vi]').forEach(s=>{s.value='ok';$('#vo'+s.dataset.vi).style.display='none'});$('#vpl').style.display='none'}
@@ -1045,6 +1062,12 @@ document.addEventListener('change',async e=>{
   const t=e.target;if(!t.dataset||!t.dataset.desig)return;const [tp,id,d]=t.dataset.desig.split('|');
   try{if(t.value)await q(sb.from('designacoes').upsert({data:d,alvo_tipo:tp,alvo_id:id,militar_id:t.value,por:S.me.id},{onConflict:'data,alvo_tipo,alvo_id'}));else await q(sb.from('designacoes').delete().eq('data',d).eq('alvo_tipo',tp).eq('alvo_id',id));await recarrega('Designação salva.')}catch(x){toast(traduz(x))}
 });
+document.addEventListener('input',e=>{const id=e.target.id;
+  if(id==='lq'){S.lq=e.target.value;const l=locDe(S.local);if(l&&$('#matL'))$('#matL').innerHTML=matFilt(l,itensDe(l.id));return}
+  if(id==='pq'){S.pq=e.target.value;if($('#pedL'))$('#pedL').innerHTML=pedLista(vePedidos());return}});
+document.addEventListener('change',e=>{const id=e.target.id;
+  if(id==='lf'||id==='lbx'){if(id==='lf')S.lf=e.target.value;else S.lb=e.target.value;const l=locDe(S.local);if(l&&$('#matL'))$('#matL').innerHTML=matFilt(l,itensDe(l.id));return}
+  if(id==='pvr'||id==='ppr'){if(id==='pvr')S.pver=e.target.value;else S.pper=e.target.value;if($('#pedL'))$('#pedL').innerHTML=pedLista(vePedidos());return}});
 document.addEventListener('input',e=>{if(e.target.id!=='q')return;S.q=e.target.value;const qq=S.q.trim().toLowerCase();const all=S.it.filter(i=>{const l=locDe(i.local_id);return l&&l.ativo&&(!qq||(i.nome+' '+(i.patrimonio||'')+' '+(i.observacoes||'')+' '+(i.compartimento||'')+' '+l.nome).toLowerCase().includes(qq))}).sort(porInclusao);$('#geral').innerHTML=geralH(all)});
 async function carregaP3(){
   const T=hoje();
@@ -1519,12 +1542,27 @@ function gruposBox(l,its){
   const g=bs.concat(extra).map(b=>[b,its.filter(i=>i.compartimento===b)]).concat([[null,its.filter(i=>!i.compartimento)]]);
   return g.filter(x=>x[1].length);
 }
-function matH(l,its){
+/* ---------- busca e filtros dentro do local ---------- */
+const semAc=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const FLT=[['','Todos os itens'],['Bom','Estado: bom'],['Regular','Estado: regular'],['Em manutenção','Estado: em manutenção'],['Inservível','Estado: inservível'],['baixo','Consumíveis abaixo do mínimo'],['cons','Só consumíveis'],['pat','Com patrimônio'],['emp','Emprestados'],['obs','Com observações'],['foto','Sem foto']];
+function lfReset(l){if(S.lfLoc!==l.id){S.lfLoc=l.id;S.lq='';S.lf='';S.lb=null}}
+function filtLocH(l,its){lfReset(l);const bs=gruposBox(l,its).map(x=>x[0]||'');
+  return `<div class="card" style="padding:12px;margin:8px 0"><div class="f" style="margin:0 0 8px"><label for="lq">Buscar item</label><input id="lq" type="search" placeholder="Nome, patrimônio, observação…" value="${esc(S.lq||'')}" autocomplete="off"></div>
+  <div class="f2" style="margin:0"><div class="f" style="margin:0"><label for="lf">Filtro</label><select id="lf">${FLT.map(([k,t])=>`<option value="${k}" ${(S.lf||'')===k?'selected':''}>${t}</option>`).join('')}</select></div>${bs.length>1?`<div class="f" style="margin:0"><label for="lbx">Box</label><select id="lbx"><option value="*">Todos os boxes</option>${bs.map(b=>`<option value="${esc(b)}" ${S.lb===b?'selected':''}>${esc(b||'Sem box')}</option>`).join('')}</select></div>`:''}</div></div>`}
+function matFilt(l,its){
+  lfReset(l);const qq=semAc(S.lq).trim(),f=S.lf||'',b=S.lb;
+  if(!qq&&!f&&(b==null||b==='*'))return matH(l,its);
+  const ok=i=>(!qq||semAc([i.nome,i.patrimonio,i.observacoes,i.compartimento,i.estado].join(' ')).includes(qq))&&(b==null||b==='*'||(i.compartimento||'')===b)&&
+    (!f||(f==='baixo'?i.consumivel&&i.quantidade<(i.estoque_minimo||0):f==='cons'?i.consumivel:f==='pat'?!!i.patrimonio:f==='emp'?empQ(i.id)>0:f==='obs'?!!(i.observacoes||'').trim():f==='foto'?!i.foto_path:i.estado===f));
+  const R=its.filter(ok);
+  return `<div class="rowx" style="align-items:center;margin:4px 0"><b>${R.length} de ${its.length} ite${its.length>1?'ns':'m'}</b><button class="btn sm" data-act="lfLimpa">Limpar busca</button></div>`+(R.length?matH(l,R,1):'<p class="meta">Nenhum item encontrado. Confira a grafia ou limpe os filtros.</p>');
+}
+function matH(l,its,aberto){
   const tab=L=>`<table class="stack"><thead><tr><th>Item</th><th>Patrimônio</th><th class="num">Qtd</th><th>Estado</th></tr></thead><tbody>${L.map(i=>`<tr class="click" data-act="item" data-id="${i.id}"><td><div class="rowx" style="justify-content:flex-start;flex-wrap:nowrap;align-items:center">${fotoH(i.foto_path)}<div><b>${esc(i.nome)}</b>${obsIt(i)}</div></div></td><td data-l="Patrimônio">${esc(i.patrimonio||(i.consumivel?'Consumível':'—'))}</td><td data-l="Quantidade" class="num">${i.quantidade}${i.consumivel&&i.quantidade<i.estoque_minimo?` <span class="lv">abaixo de ${i.estoque_minimo}</span>`:''}${empQ(i.id)?`<div class="meta">${empQ(i.id)} emprestado(s)</div>`:''}</td><td data-l="Estado">${chipEst(i.estado)}</td></tr>`).join('')||'<tr><td>Nenhum item.</td></tr>'}</tbody></table>`;
   const g=gruposBox(l,its);
   if(!its.length)return tab([]);
   if(g.length===1&&!g[0][0])return tab(its);
-  return `<p class="meta" style="margin:4px 0">Toque em um box para ver os itens dele.</p>`+g.map(([b,L])=>`<details class="card bx"><summary><h3>${esc(b||'Sem box')}</h3><span class="chip c-none">${L.length} ite${L.length>1?'ns':'m'}</span></summary><div class="bxc">${tab(L)}</div></details>`).join('');
+  return `<p class="meta" style="margin:4px 0">Toque em um box para ver os itens dele.</p>`+g.map(([b,L])=>`<details class="card bx" ${aberto?'open':''}><summary><h3>${esc(b||'Sem box')}</h3><span class="chip c-none">${L.length} ite${L.length>1?'ns':'m'}</span></summary><div class="bxc">${tab(L)}</div></details>`).join('');
 }
 function conf(lid,cid){
   const l=locDe(lid),its=itensDe(lid),c=cid?S.conf.find(x=>x.id===cid):null,cnt=(c&&c.contagem)||{},g=gruposBox(l,its),comBox=g.some(x=>x[0]);
