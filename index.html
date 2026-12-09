@@ -949,12 +949,28 @@ function localV(l){
   ${empAviso(l.id)}<h2>Material</h2>${its.length>3?filtLocH(l,its):''}<p class="meta">Toque em um item para ver foto, histórico e ações.</p><div id="matL">${matFilt(l,its)}</div>
   <h2>Movimentações deste local</h2>${movH(S.mov.filter(m=>m.local_id===l.id).slice(0,12))}`;
 }
+function estEd(iid){
+  const i=itDe(iid),l=locDe(i.local_id),ab=S.sol.find(x=>x.item_id===iid&&x.tipo==='manut'&&x.status!=='atendida');const e0=i.estado;
+  modal(`<h3>Alterar estado</h3><p class="meta">${esc(i.nome)} · ${esc(l.nome)} · hoje: ${chipEst(i.estado)}</p>
+  <div class="f"><label for="ee">Novo estado</label><select id="ee">${opts(ESTC.map(e=>[e,e]),i.estado==='Bom'?'Regular':'Bom')}</select></div>
+  <div class="f"><label for="ej">Motivo (opcional)</label><input id="ej" placeholder="Ex.: reparado pela Suprimentos; desgaste no uso"></div>
+  ${ab&&adm()?`<label class="opt" id="eaw"><input type="checkbox" id="ea" checked><span>Concluir também a solicitação de manutenção de ${fmt(ab.data)}</span></label>`:ab?'<p class="meta">Há uma solicitação de manutenção em aberto: o comando a conclui em Carga › Suprimentos.</p>':''}
+  ${foot('Salvar estado')}`,()=>salvando(async()=>{
+    const e=val('ee');if(e===e0)return err('Escolha um estado diferente do atual.');
+    await q(sb.from('itens').update({estado:e}).eq('id',iid));
+    await mov('Estado',`${i.nome} em ${l.nome}: ${e0} → ${e}`,{local_id:l.id,item_id:iid,just:val('ej')||null});
+    const fecha=ab&&adm()&&$('#ea')&&$('#ea').checked&&e!=='Em manutenção';
+    if(fecha){await q(sb.from('solicitacoes').update({status:'atendida',atendida_em:hoje()}).eq('id',ab.id));await mov('Manutenção concluída',`${i.nome} → ${l.nome}`,{local_id:l.id,item_id:iid})}
+    close();await recarrega(`${i.nome}: estado alterado para ${e.toLowerCase()}.${fecha?' Solicitação de manutenção concluída.':''}`);itemV(iid)}));
+  const sy=()=>{const w=$('#eaw');if(w)w.style.display=val('ee')==='Em manutenção'?'none':'flex'};$('#ee').onchange=sy;sy();
+}
 async function itemV(iid){
   const i=itDe(iid);if(!i)return;const l=locDe(i.local_id);
   const hist=S.mov.filter(m=>m.item_id===iid).slice(0,8),sols=S.sol.filter(x=>x.item_id===iid);
   modal(`<div class="photo${i.foto_path?'':' e'}" data-foto="${esc(i.foto_path||'')}">${i.foto_path?'':ICAM}</div><div class="f" style="margin-top:8px"><label for="upI">${i.foto_path?'Trocar foto':'Adicionar foto do equipamento'}</label><input type="file" id="upI" accept="image/*"></div>
   <h3 style="margin-top:6px">${esc(i.nome)}</h3><p class="meta">${esc(l.nome)}${i.compartimento?' · '+esc(i.compartimento):''} · ${i.patrimonio?esc(i.patrimonio):i.consumivel?'Consumível · mínimo '+i.estoque_minimo:'sem patrimônio'} · ${i.quantidade} un.${empQ(i.id)?' ('+empQ(i.id)+' emprestado)':''} · ${chipEst(i.estado)}</p>${i.observacoes?`<div class="auto a-ok" style="white-space:pre-line"><b>Observações:</b> ${esc(i.observacoes)}</div>`:''}
-  <div class="acts">${i.consumivel?`<button class="btn pri sm" data-act="cons" data-id="${iid}">Registrar consumo</button><button class="btn sm" data-act="repo" data-id="${iid}">Solicitar reposição</button>`:`<button class="btn sm" data-act="manut" data-id="${iid}">Comunicar dano / manutenção</button>`}${podeMover()&&(l.compartimentos||[]).length?`<button class="btn sm" data-act="boxMv" data-id="${iid}">Mudar de box</button>`:''}${podeMover()?`<button class="btn sm" data-act="transf" data-id="${iid}">Movimentar</button>`:''}${adm()?`<button class="btn sm no" data-act="retirar" data-id="${iid}">Retirar da carga</button>`:''}${adm()?`<button class="btn sm" data-act="itTipo" data-id="${iid}">Editar item e quantidade</button>`:''}</div>
+  ${sols.filter(x=>x.tipo==='manut'&&x.status!=='atendida').map(x=>`<div class="warn"><b>Manutenção em andamento</b> desde ${fmt(x.data)} · ${x.status==='enviada'?'enviada à Suprimentos':'aguardando envio'}${(x.detalhes||{}).defeito?'<br>'+esc(x.detalhes.defeito):''}${adm()?`<div class="acts" style="margin-top:8px"><button class="btn sm pri" data-act="solOk" data-id="${x.id}">Concluir manutenção</button></div>`:''}</div>`).join('')}
+  <div class="acts">${i.consumivel?`<button class="btn pri sm" data-act="cons" data-id="${iid}">Registrar consumo</button><button class="btn sm" data-act="repo" data-id="${iid}">Solicitar reposição</button>`:`<button class="btn sm" data-act="manut" data-id="${iid}">Comunicar dano / manutenção</button>`}${podeMover()&&(l.compartimentos||[]).length?`<button class="btn sm" data-act="boxMv" data-id="${iid}">Mudar de box</button>`:''}${podeMover()&&!i.consumivel?`<button class="btn sm" data-act="estEd" data-id="${iid}">Alterar estado</button>`:''}${podeMover()?`<button class="btn sm" data-act="transf" data-id="${iid}">Movimentar</button>`:''}${adm()?`<button class="btn sm no" data-act="retirar" data-id="${iid}">Retirar da carga</button>`:''}${adm()?`<button class="btn sm" data-act="itTipo" data-id="${iid}">Editar item e quantidade</button>`:''}</div>
   ${sols.length?`<h2>Solicitações</h2>${sols.map(x=>`<div class="meta">${fmt(x.data)} · ${x.tipo==='manut'?'Manutenção: '+esc((x.detalhes||{}).defeito||''):'Reposição de '+x.quantidade} · ${esc(x.status)}</div>`).join('')}`:''}
   <h2>Histórico</h2>${movH(hist)}<div class="acts"><button class="btn" data-act="close">Fechar</button></div>`,null);
   pintaFotos();
@@ -1057,7 +1073,7 @@ function devol(id){
 /* ---------- suprimentos ---------- */
 const STS={aberta:['c-pend','Aguardando envio'],enviada:['c-info','Enviada'],atendida:['c-ok','Atendida']};
 function supH(){
-  const card=x=>{const d=x.detalhes||{},l=locDe(x.local_id),i=itDe(x.item_id),bt=`<div class="acts">${mailSt(x.id)}${solDelB(x)}${x.status==='aberta'&&adm()?`<button class="btn sm pri" data-act="solEnv" data-id="${x.id}">Enviar à Suprimentos</button>`:''}${x.status==='enviada'&&adm()?`<button class="btn sm" data-act="solOk" data-id="${x.id}">${x.tipo==='vtr'?'Viatura reparada':'Marcar como atendida'}</button>`:''}${x.status!=='aberta'?`<button class="btn sm" data-act="solEnv" data-id="${x.id}">Ver mensagem</button>`:''}</div>`;
+  const card=x=>{const d=x.detalhes||{},l=locDe(x.local_id),i=itDe(x.item_id),bt=`<div class="acts">${mailSt(x.id)}${solDelB(x)}${x.status==='aberta'&&adm()?`<button class="btn sm pri" data-act="solEnv" data-id="${x.id}">Enviar à Suprimentos</button>`:''}${x.status!=='atendida'&&adm()?`<button class="btn sm" data-act="solOk" data-id="${x.id}">${x.tipo==='vtr'?'Viatura reparada':x.status==='aberta'?'Resolvida sem envio':'Marcar como atendida'}</button>`:''}${x.status!=='aberta'?`<button class="btn sm" data-act="solEnv" data-id="${x.id}">Ver mensagem</button>`:''}</div>`;
     if(x.tipo==='vtr')return `<div class="card"><div class="row"><div><h3>Manutenção de viatura · ${esc(l?l.nome:'—')}</h3><div class="meta">${fmt(x.data)} · ${km(d.km)} km · ${esc(d.oper||'')} · por ${esc(x.por?nmi(x.por):'—')}</div></div><span class="chip ${STS[x.status][0]}">${STS[x.status][1]}</span></div><div class="meta">${Object.entries(d.alt||{}).map(([k,v])=>`<b>${esc(k)}:</b> ${esc(v)}`).join('<br>')}</div>${bt}</div>`;
     return `<div class="card rec"><div class="thumb" data-foto="${esc(x.foto_path||'')}"></div><div style="flex:1"><div class="row"><h3>${x.tipo==='manut'?'Manutenção':'Reposição'} · ${x.quantidade||1} × ${esc(i?i.nome:'item')}</h3><span class="chip ${STS[x.status][0]}">${STS[x.status][1]}</span></div>
     <div class="meta">${esc(l?l.nome:'—')} · ${fmt(x.data)} · por ${esc(x.por?nmi(x.por):'—')}</div>${x.tipo==='manut'?`<div class="meta"><b>Dano:</b> ${esc(d.defeito||'')} · <b>Causa:</b> ${esc(d.causa||'')}${d.reds?' · REDS '+esc(d.reds):''}</div>`:''}<div class="meta">${esc(d.just||'')}</div>${bt}</div></div>`};
@@ -1089,7 +1105,7 @@ function solOk(id){
 /* ---------- ações e carga de dados da parte 3a ---------- */
 Object.assign(P2,{supGo:()=>{S.tela='carga';S.local=null;S.car='sup';render();scrollTo(0,0)},
   rel:relV,conf:d=>conf(d.id),vtrChk:d=>vtrChk(d.id),local:d=>{S.tela='carga';S.local=d.id;close();render();scrollTo(0,0)},voltar:()=>{S.local=null;render()},
-  car:d=>{S.car=d.k;S.local=null;render()},item:d=>itemV(d.id),itTipo:d=>itTipo(d.id),boxMv:d=>boxMv(d.id),ordEd:d=>ordEd(d.id),pedEdit:d=>pedEdit(d.id),remOk:()=>remOk(),lfLimpa:()=>{S.lq='';S.lf='';S.lb=null;render()},ordMv:d=>window.__ord&&window.__ord.mv(+d.k,+d.d),boxLote:d=>boxLote(d.id),cons:d=>consumo(d.id),repo:d=>repo(d.id),manut:d=>manut(d.id),transf:d=>transf(d.id),
+  car:d=>{S.car=d.k;S.local=null;render()},item:d=>itemV(d.id),itTipo:d=>itTipo(d.id),boxMv:d=>boxMv(d.id),ordEd:d=>ordEd(d.id),estEd:d=>estEd(d.id),pedEdit:d=>pedEdit(d.id),remOk:()=>remOk(),lfLimpa:()=>{S.lq='';S.lf='';S.lb=null;render()},ordMv:d=>window.__ord&&window.__ord.mv(+d.k,+d.d),boxLote:d=>boxLote(d.id),cons:d=>consumo(d.id),repo:d=>repo(d.id),manut:d=>manut(d.id),transf:d=>transf(d.id),
   itemEd:d=>itemEd(d.id),locEd:d=>locEd(d.id),empEd,recibo:d=>recibo(d.id),devol:d=>devol(d.id),imprime,solNova,solEnv:d=>solEnv(d.id),solOk:d=>solOk(d.id),
   tudo:()=>document.querySelectorAll('#sheet [data-q]').forEach(i=>i.value=i.dataset.q),
   vok:()=>{document.querySelectorAll('#sheet [data-vi]').forEach(s=>{s.value='ok';$('#vo'+s.dataset.vi).style.display='none'});$('#vpl').style.display='none'}
