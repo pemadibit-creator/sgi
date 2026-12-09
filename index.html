@@ -216,6 +216,7 @@ details.bx>.bxc{padding:0 14px 14px}
 .ntf.nova{border-left-color:var(--or);background:color-mix(in srgb,var(--or) 8%,var(--panel))}.ntf b{font-size:15px}.ntf span{font-size:14px}.ntf small{color:var(--mute);font-size:12px}
 @media(max-width:699px){.tabs{overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs .nav{min-width:52px}}
 .ordl{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.ordl .n{width:24px;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}.ordl .t{flex:1;min-width:0}.ordl .btn{min-width:44px}
+.fl{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-bottom:1px solid var(--line)}.fl span{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}.fl b{font-size:15px}
 </style>
 </head>
 <body class="out">
@@ -1796,9 +1797,9 @@ telas.comando=function(){
   <p class="meta">Abre o relatório para conferir, imprimir, salvar em PDF ou baixar.</p></div>
   <h2>Limpeza de pedidos</h2><div class="card"><h3>${n30} cartão(ões) decidido(s) há mais de 30 dias</h3><div class="meta">Excluídos da tela, os deferidos continuam valendo na escala e nos relatórios. Os decididos há mais de 90 dias saem da tela sozinhos, todo dia.</div><div class="acts"><button class="btn" data-act="pedArqTodos" ${n30?'':'disabled'}>Excluir da tela (${n30})</button></div></div>
   </section><section>
-  <h2>Planilhas da companhia</h2><div class="card"><h3>Banco de horas e plano de férias</h3><div class="meta">${c.sync_em?'Última leitura: '+new Date(c.sync_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+(c.sync_msg?'<br>'+esc(c.sync_msg):''):'Ainda não lidas. O robô lê todo dia às 5h.'}${c.sync_pedido?'<br><b>Leitura pedida: acontece em até 5 minutos.</b>':''}</div>
+  <h2>Planilhas da companhia</h2><div class="card"><h3>Banco de horas, plano de férias e dados gerais</h3><div class="meta">${c.sync_em?'Última leitura: '+new Date(c.sync_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+(c.sync_msg?'<br>'+esc(c.sync_msg):''):'Ainda não lidas. O robô lê todo dia às 5h.'}${c.sync_pedido?'<br><b>Leitura pedida: acontece em até 5 minutos.</b>':''}</div>
   ${Object.keys(S.bh).length?`<div class="meta" style="margin-top:8px">${ativos().filter(m=>(bhv(m.id)||0)>=LIMC()).length} militar(es) com ${LIMC()} h ou mais no banco.</div>`:''}
-  <div class="acts ft"><button class="btn" data-act="syncPede" ${c.sync_pedido?'disabled':''}>Atualizar agora</button><button class="btn" data-act="bhLista">Ver banco de horas</button></div></div>
+  <div class="acts ft"><button class="btn" data-act="syncPede" ${c.sync_pedido?'disabled':''}>Atualizar agora</button><button class="btn" data-act="bhLista">Ver banco de horas</button><button class="btn" data-act="fichas">Fichas e qualificações</button></div></div>
   <h2>Ofício semanal de folgas</h2><div class="card"><div class="row"><div><h3>${c.oficio_ativo?'Envio automático ligado':'Envio automático desligado'}</h3><div class="meta">${c.oficio_ativo?`Chega em ${esc(c.oficio_email||'')} no último dia útil de cada semana${ul?' (hoje é o último desta semana)':''}.`:'Ligue para receber o ofício pronto por e-mail toda semana.'}</div></div><span class="chip ${c.oficio_ativo?'c-ok':'c-none'}">${c.oficio_ativo?'Ligado':'Desligado'}</span></div>
   <div class="meta" style="margin-top:8px">O ofício desta semana trata das folgas de <b>${fmt(o.seg)} a ${fmt(o.dom)}</b>: ${o.L.length?o.L.map(r=>esc(r.mil)+' ('+fmtS(r.data)+')').join(', '):'nenhuma folga deferida até agora'}.</div>
   <div class="acts ft"><button class="btn pri" data-act="oficio">Gerar ofício agora</button><button class="btn" data-act="ofAtivo">${c.oficio_ativo?'Desligar envio semanal':'Ligar envio semanal'}</button><button class="btn" data-act="ofCfg">Configurar</button></div></div>
@@ -1882,6 +1883,32 @@ function bhLista(){
   <div class="acts ft"><button class="btn" data-act="close">Fechar</button></div>`,null);
 }
 
+/* ===================== ficha do militar (planilha de dados gerais) ===================== */
+S.ficha=S.ficha||{};
+LD.ficha_militar=async()=>{let L=[];try{L=await ld('ficha_militar',x=>x)}catch(e){L=[]}S.ficha={};L.forEach(f=>S.ficha[f.militar_id]=f)};
+const venc=d=>{if(!d)return '';const n=days(hoje(),d);return n<0?' <span class="chip c-no">vencida</span>':n<=60?` <span class="chip c-pend">vence em ${n} dia${n===1?'':'s'}</span>`:''};
+function fichaH(id){
+  const f=S.ficha[id];if(!f)return '<p class="meta">Sem resposta no formulário de dados gerais da companhia.</p>';
+  const L=(t,v)=>v?`<div class="fl"><span>${t}</span><b>${v}</b></div>`:'';const sn=b=>b==null?'':b?'Sim':'Não';
+  return `<div class="ficha">${L('Cursos de qualificação',f.cursos&&f.cursos.length?f.cursos.map(c=>`<span class="chip c-none" style="margin:2px 4px 2px 0">${esc(c)}</span>`).join(''):'—')}
+  ${L('Formação / aperfeiçoamento',esc(f.formacao||''))}${L('Nível técnico',esc(f.tecnico||''))}${L('Nível superior',esc(f.superior||''))}${L('Pós-graduação',esc(f.pos||''))}
+  ${L('CNH',f.cnh_categoria?esc(f.cnh_categoria)+(f.cnh_validade?' · validade '+fmt(f.cnh_validade)+venc(f.cnh_validade):''):'')}
+  ${L('Motorista credenciado',f.credenciado==null?'':sn(f.credenciado)+(f.credenciado&&f.credenciado_cat?' · '+esc(f.credenciado_cat):''))}${L('Curso de condutor de veículo de emergência',sn(f.cve))}
+  ${L('Embarcações',f.embarcacao?esc(f.embarcacao)+(f.embarcacao_validade?' · validade '+fmt(f.embarcacao_validade)+venc(f.embarcacao_validade):''):'')}
+  ${L('Inclusão no CBMMG',f.inclusao?fmt(f.inclusao):'')}${L('Posição no almanaque',f.almanaque?f.almanaque+'º':'')}
+  <p class="meta" style="margin:6px 0 0">Planilha de dados gerais da companhia · lida em ${fmt(f.atualizado_em.slice(0,10))}. Para corrigir, atualize o formulário da companhia.</p></div>`;
+}
+function fichas(){
+  const at=ativos().slice().sort(cmp),Q={};at.forEach(m=>((S.ficha[m.id]||{}).cursos||[]).forEach(c=>{const k=c.replace(/\s*\(.*$/,'');(Q[k]=Q[k]||[]).push(m)}));
+  const al=at.filter(m=>{const f=S.ficha[m.id];return f&&[f.cnh_validade,f.embarcacao_validade].some(d=>d&&days(hoje(),d)<=60)});
+  modal(`<h3>Fichas e qualificações</h3><p class="meta">Da planilha de dados gerais da companhia. ${at.filter(m=>!S.ficha[m.id]).length} militar(es) sem resposta no formulário.</p>
+  ${al.length?`<div class="warn"><b>Habilitações vencidas ou vencendo em 60 dias:</b> ${al.map(m=>{const f=S.ficha[m.id];return esc(nmi(m.id))+' ('+[f.cnh_validade&&days(hoje(),f.cnh_validade)<=60?'CNH '+fmt(f.cnh_validade):'',f.embarcacao_validade&&days(hoje(),f.embarcacao_validade)<=60?'embarcação '+fmt(f.embarcacao_validade):''].filter(Boolean).join(', ')+')'}).join(' · ')}</div>`:''}
+  <h3 class="gh">Por curso</h3>${Object.entries(Q).sort((a,b)=>b[1].length-a[1].length).map(([c,L])=>`<div class="fl"><span>${esc(c)} · ${L.length}</span><b style="font-weight:500">${L.map(m=>esc(nmi(m.id))+' <span class="meta">('+(m.ala_id?m.ala_id+'ª':m.canil_equipe?'Canil':'Adm.')+')</span>').join(', ')}</b></div>`).join('')||'<p class="meta">Nenhum curso lido ainda.</p>'}
+  <h3 class="gh">Condução</h3><table class="stack"><thead><tr><th>Militar</th><th>CNH</th><th>Credenciado</th><th>CVE</th><th>Embarcação</th></tr></thead><tbody>${at.map(m=>{const f=S.ficha[m.id]||{};return `<tr class="click" data-act="fichaV" data-id="${m.id}"><td>${esc(nmi(m.id))}</td><td data-l="CNH">${esc(f.cnh_categoria||'—')}${f.cnh_validade?venc(f.cnh_validade):''}</td><td data-l="Credenciado">${f.credenciado?'Sim'+(f.credenciado_cat?' · '+esc(f.credenciado_cat):''):f.credenciado===false?'Não':'—'}</td><td data-l="CVE">${f.cve?'Sim':f.cve===false?'Não':'—'}</td><td data-l="Embarcação">${esc(f.embarcacao||'—')}${f.embarcacao_validade?venc(f.embarcacao_validade):''}</td></tr>`}).join('')}</tbody></table>
+  <div class="acts ft"><button class="btn" data-act="close">Fechar</button></div>`,null);
+}
+Object.assign(P2,{fichas:()=>fichas(),fichaV:d=>modal(`<h3>${esc(nmi(d.id))}</h3>${fichaH(d.id)}<div class="acts ft"><button class="btn" data-act="fichas">Voltar</button><button class="btn" data-act="close">Fechar</button></div>`,null),minhaFicha:()=>modal(`<h3>Minha ficha</h3>${fichaH(S.me.id)}<div class="acts ft"><button class="btn" data-act="close">Fechar</button></div>`,null)});
+
 function render(){
   aplicaTema();
   const fora=!S.sess||!S.me;document.body.classList.toggle('out',fora);
@@ -1932,10 +1959,10 @@ async function ficha(id){
 function milEd(id){
   const m=id?(S.full[id]||{}):{posto:'Sd',nome_guerra:'',bm:'',perfil:'mil'};
   const esc0=m.ala_id?String(m.ala_id):m.canil_equipe?'c'+m.canil_equipe:'';
-  modal(`<h3>${id?'Editar militar':'Incluir militar'}</h3>${id?'':'<p class="meta">Só os dados básicos. O militar pede acesso com o nº BM e completa o resto depois que você liberar.</p>'}
+  modal(`<h3>${id?'Editar militar':'Incluir militar'}</h3>${id?'':'<p class="meta">Só os dados básicos. O militar pede acesso com o nº BM e completa o resto depois que você liberar.</p>'}${id&&S.ficha[id]?`<details class="card bx"><summary><h3>Ficha da companhia</h3><span class="chip c-none">${(S.ficha[id].cursos||[]).length} curso(s)</span></summary><div class="bxc">${fichaH(id)}</div></details>`:''}
   <div class="f2"><div class="f"><label for="pg">Posto/graduação</label><select id="pg">${opts(PG.map(p=>[p,p]),m.posto)}</select></div><div class="f"><label for="nn">Nome de guerra</label><input id="nn" value="${esc(m.nome_guerra)}"></div></div>
   <div class="f2"><div class="f"><label for="bm">Nº BM</label><input id="bm" data-mask="bm" inputmode="numeric" placeholder="000.000-0" value="${esc(fBM(m.bm))}"></div><div class="f"><label for="al">Ala ou equipe</label><select id="al">${opts([['','Administrativa'],['1','1ª Ala'],['2','2ª Ala'],['3','3ª Ala'],['4','4ª Ala'],['cA','Canil · Equipe A'],['cB','Canil · Equipe B']],esc0)}</select></div></div>
-  <div class="f"><label for="cl">Classificação no almanaque</label><input id="cl" inputmode="numeric" value="${esc(m.classificacao??'')}" placeholder="Sem ela, fica no fim da graduação"></div>
+  <div class="f"><label for="cl">Classificação no almanaque</label><input id="cl" inputmode="numeric" value="${esc(m.classificacao??'')}" placeholder="Sem ela, fica no fim da graduação" ${id&&S.ficha[id]&&S.ficha[id].almanaque&&S.cfg.antiguidade_auto!==false?'readonly':''}>${id&&S.ficha[id]&&S.ficha[id].almanaque&&S.cfg.antiguidade_auto!==false?'<div class="meta">Atualizada automaticamente pela planilha de dados gerais.</div>':''}</div>
   ${id&&m.user_id?`<div class="f"><label for="pf">Perfil no app</label><select id="pf">${opts(Object.entries(PERF).filter(([k])=>k!=='cmt'||cmt()),m.perfil)}</select></div>`:''}
   ${id?`<details class="hist"><summary>Dados pessoais</summary><div class="f"><label for="nc">Nome completo</label><input id="nc" value="${esc(m.nome_completo||'')}"></div><div class="f"><label for="tl">Telefone</label><input id="tl" data-mask="tel" inputmode="tel" value="${esc(fTel(m.telefone))}"></div><div class="f2"><div class="f"><label for="en">Contato de emergência</label><input id="en" value="${esc(m.emerg_nome||'')}"></div><div class="f"><label for="et">Telefone de emergência</label><input id="et" data-mask="tel" inputmode="tel" value="${esc(fTel(m.emerg_tel))}"></div></div>${m.email?'<label class="opt"><input type="checkbox" id="unl"><span>Desvincular o e-mail '+esc(m.email)+' (o militar terá de pedir acesso de novo)</span></label>':''}</details>`:''}${foot()}`,()=>salvando(async()=>{
     if(!val('nn'))return err('Informe o nome de guerra.');if(so(val('bm')).length!==7)return err('O nº BM tem 7 dígitos, como 172.240-4.');if(val('cl')&&!/^\d+$/.test(val('cl')))return err('A classificação é um número.');
@@ -1970,6 +1997,7 @@ function conta(){
   const m=S.me;
   modal(`<div class="rowx" style="justify-content:flex-start;gap:16px;align-items:center">${avH(m,'lg')}<div><b class="disp" style="font-size:24px">${esc(nm(m))}</b><div class="meta">${esc(PERF[m.perfil])} · ${esc(S.sess.user.email)}</div></div></div>
   <div class="f" style="margin-top:14px"><label for="upF">Minha foto</label><input type="file" id="upF" accept="image/*"></div>
+  ${S.ficha[m.id]?`<div class="acts"><button class="btn" data-act="minhaFicha">Minha ficha (cursos e habilitações)</button></div>`:''}
   <h2>Aparência</h2><div class="seg" style="margin:0">${[['auto','Automático'],['light','Claro'],['dark','Escuro']].map(([k,t])=>`<button class="${S.tema===k?'on':''}" data-act="tema" data-k="${k}">${t}</button>`).join('')}</div>
   ${cmt()?`<h2>E-mails automáticos</h2><div class="acts" style="margin-top:0"><button class="btn" data-act="mailCfg">E-mails do pelotão</button></div><h2>Emblema do pelotão</h2><div class="f"><label for="upE">Imagem (PNG com fundo transparente fica melhor)</label><input type="file" id="upE" accept="image/*"></div>`:''}
   <div class="acts" style="margin-top:20px"><button class="btn" data-act="meusDados">Meus dados</button><button class="btn" data-act="trocaSenha">Trocar senha</button><button class="btn no" data-act="sair">Sair</button><button class="btn pri" data-act="close">Fechar</button></div>`,null);
