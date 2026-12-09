@@ -422,7 +422,7 @@ function candidatos(d,p){
       const sai=ant?addD(d,-1):addD(d,1),pv=previstos(sai,p);
       if(sai>T&&pv.chefe!==m.id&&pv.pres.length-1>=MIN())out.push({...base,tipo:'inv',sai,fica:pv.pres.length-1});
     }});
-  const pe={inv:0,opp:0,extra:1};return out.sort((a,b)=>(pe[a.tipo]-pe[b.tipo])||(b.mesma-a.mesma)||(a.n-b.n)||-cmp(a.m,b.m));
+  const pe={inv:0,opp:0,extra:1};const bb=m=>{const h=S.bh&&S.bh[m.id];return h?+h.horas:0};return out.sort((a,b)=>(pe[a.tipo]-pe[b.tipo])||(b.mesma-a.mesma)||(a.tipo==='extra'&&b.tipo==='extra'?bb(a.m)-bb(b.m):0)||(a.n-b.n)||-cmp(a.m,b.m));
 }
 function checaFolga(p){
   const s=mil(p.solicitante_id);
@@ -546,7 +546,7 @@ inicio(){
   let main='';
   if(cmt())main=`<h2>Aguardando sua decisão</h2>${pend.map(p=>pedCard(p,1)).join('')||'<p class="meta">Nada pendente.</p>'}`;
   else if(adm())main=`<h2>Pedidos em análise</h2>${pend.map(p=>pedCard(p,1)).join('')||'<p class="meta">Nada pendente.</p>'}<button class="btn pri" data-act="afEd">Registrar licença ou dispensa</button>`;
-  else main=missH+`${hj.chefe===S.me.id?`<div class="card"><h3>Você é o chefe de serviço hoje</h3><div class="meta">${hj.n}ª Ala · ${hj.pres.length} militares em serviço</div><div class="acts"><button class="btn pri sm" data-act="tela" data-k="escala">Ver o serviço</button></div></div>`:''}<h2>Meus pedidos</h2>${meus.map(p=>pedCard(p,0)).join('')||'<p class="meta">Nenhum.</p>'}<button class="btn pri" data-act="novo">Novo pedido</button>`;
+  else main=missH+`${S.bh&&S.bh[S.me.id]?`<div class="card"><div class="row"><div><h3>Seu banco de horas</h3><div class="meta">Planilha de controle de horas da companhia${S.cfg.sync_em?' · lida em '+fmt(S.cfg.sync_em.slice(0,10)):''}</div></div><b style="font-size:22px">${bhv(S.me.id)} h</b></div></div>`:''}${hj.chefe===S.me.id?`<div class="card"><h3>Você é o chefe de serviço hoje</h3><div class="meta">${hj.n}ª Ala · ${hj.pres.length} militares em serviço</div><div class="acts"><button class="btn pri sm" data-act="tela" data-k="escala">Ver o serviço</button></div></div>`:''}<h2>Meus pedidos</h2>${meus.map(p=>pedCard(p,0)).join('')||'<p class="meta">Nenhum.</p>'}<button class="btn pri" data-act="novo">Novo pedido</button>`;
   return `<h1>Olá, ${esc(nm(S.me))}</h1><p class="sub">${dow(T)}, ${fmt(T)} · ${esc(PERF[S.me.perfil])}</p>
   <div class="kpis"><div class="kpi"><b>${at.length}</b><span>Efetivo do pelotão</span></div><div class="kpi ${hj.pres.length<MIN()?'alert':''}"><b>${hj.pres.length}/${MIN()}</b><span>Serviço de hoje (${hj.n}ª Ala)</span></div><div class="kpi"><b>${af.length}</b><span>Afastados hoje</span></div><div class="kpi ${pend.length&&adm()?'alert':''}"><b>${pend.length}</b><span>Pedidos aguardando</span></div>${locs().length?`<div class="kpi ${locs().some(l=>!confDe(l.id,T))?'alert':''}"><b>${locs().filter(l=>!confDe(l.id,T)).length}</b><span>Conferências pendentes hoje</span></div>`:''}${vtrs().length?`<div class="kpi ${vtrs().some(v=>v.situacao==='Baixada')?'alert':''}"><b>${vtrs().filter(v=>v.situacao==='Operando').length}/${vtrs().length}</b><span>Viaturas operando sem restrição</span></div>`:''}</div>
   <div class="cols"><section>${main}</section><section>
@@ -678,9 +678,9 @@ function cartao(id){const p=S.ped.find(x=>x.id===id);modal(`<h3>Efetivo previsto
 let decP=null;
 function remH(p){
   if(p.tipo!=='folga'||mil(p.solicitante_id).canil_equipe)return '';const ck=checaFolga(p);if(ck.ok!==0)return ck.ok<0?`<div class="warn">Nenhum militar pode cobrir esta data, por inversão ou extra, sem ferir as 24 h de descanso ou o mínimo de outro plantão.</div>`:'';
-  const op=c=>`<label class="opt"><input type="radio" name="rem" value="${c.m.id}|${c.sai||''}"><span><b>${esc(nmi(c.m.id))}</b> · ${c.m.ala_id}ª Ala<br><span class="meta">${c.tipo==='inv'?`Inversão com ala vizinha: trabalha em ${fmtS(p.data)} e deixa o plantão de ${fmtS(c.sai)}, que fica com ${c.fica}`:c.tipo==='opp'?`Ala contrária: trabalha em ${fmtS(p.data)} e deixa o plantão de ${fmtS(c.sai)}, que fica com ${c.fica}`:'Serviço extra: sem plantão na véspera nem no dia seguinte'} · ${c.n} remanejamento${c.n===1?'':'s'} em 60 dias</span></span></label>`;
+  const op=c=>`<label class="opt"><input type="radio" name="rem" value="${c.m.id}|${c.sai||''}"><span><b>${esc(nmi(c.m.id))}</b> · ${c.m.ala_id}ª Ala<br><span class="meta">${c.tipo==='inv'?`Inversão com ala vizinha: trabalha em ${fmtS(p.data)} e deixa o plantão de ${fmtS(c.sai)}, que fica com ${c.fica}`:c.tipo==='opp'?`Ala contrária: trabalha em ${fmtS(p.data)} e deixa o plantão de ${fmtS(c.sai)}, que fica com ${c.fica}`:'Serviço extra: sem plantão na véspera nem no dia seguinte'} · ${c.n} remanejamento${c.n===1?'':'s'} em 60 dias${S.bh&&S.bh[c.m.id]?' · '+bhTxt(c.m.id):''}</span></span></label>`;
   const sem=ck.c.filter(c=>c.tipo!=='extra'),ext=ck.c.filter(c=>c.tipo==='extra');
-  return `<h2>Remanejamento sugerido</h2><p class="meta">Primeiro as opções sem serviço extra: inversão com a ala vizinha ou troca com a ala contrária, em que o substituto deixa um dos próprios plantões e mantém a carga horária. Depois, serviço extra. Em cada grupo: mesmo círculo do solicitante, menos remanejamentos recentes, mais moderno.</p>${sem.length?'<h3 class="gh">Sem serviço extra</h3>'+sem.slice(0,6).map(op).join(''):''}${ext.length?'<h3 class="gh">Serviço extra</h3>'+ext.slice(0,3).map(op).join(''):''}<label class="opt"><input type="radio" name="rem" value="" checked><span>Não remanejar</span></label><div id="remDias"></div>`;
+  return `<h2>Remanejamento sugerido</h2><p class="meta">Primeiro as opções sem serviço extra: inversão com a ala vizinha ou troca com a ala contrária, em que o substituto deixa um dos próprios plantões e mantém a carga horária. Depois, serviço extra. Em cada grupo: mesmo círculo do solicitante${Object.keys(S.bh||{}).length?'; no serviço extra, menos horas no banco':''}, menos remanejamentos recentes, mais moderno.</p>${sem.length?'<h3 class="gh">Sem serviço extra</h3>'+sem.slice(0,6).map(op).join(''):''}${ext.length?'<h3 class="gh">Serviço extra</h3>'+ext.slice(0,3).map(op).join(''):''}<label class="opt"><input type="radio" name="rem" value="" checked><span>Não remanejar</span></label><div id="remDias"></div>`;
 }
 function decidir(id){
   const p=S.ped.find(x=>x.id===id);delete p.rem;decP=p;
@@ -1681,6 +1681,7 @@ function oficioVer(seg){
   seg=segDe(seg||addD(segDe(hoje()),14));const o=oficioDados(seg),h=oficioHTML(o);
   modal(`<h3>Ofício de folgas</h3><div class="f2"><div class="f"><label for="ofs">Semana de gozo (qualquer dia dela)</label><input type="date" id="ofs" value="${seg}"></div><div class="f"><label>Período</label><div class="meta" style="padding-top:10px">${fmt(o.seg)} a ${fmt(o.dom)} · ${o.L.length} folga(s)</div></div></div>
   <div class="card" style="background:#fff;color:#000;max-height:55vh;overflow:auto;padding:18px" id="ofh">${h}</div>
+  ${sugCompH(seg)}
   <p class="meta">Para o SEI: toque em <b>Copiar para o SEI</b> e cole no corpo do ofício (o SEI já põe o cabeçalho e a assinatura; apague-os do texto colado se aparecerem em dobro).</p>
   <div class="err" id="err"></div><div class="acts ft"><button class="btn" data-act="close">Fechar</button><button class="btn" data-act="ofDoc">Baixar .doc</button><button class="btn pri" data-act="ofCopia">Copiar para o SEI</button></div>`);
   $('#ofs').onchange=()=>{if(val('ofs'))oficioVer(val('ofs'))};
@@ -1701,9 +1702,10 @@ function ofCfg(){
   <div class="f"><label for="oc">Linha do número do ofício</label><input id="oc" value="${esc(c.oficio_cabecalho||'Ofício CBMMG/5COB/6BBM nº. ____/{ANO}')}"><div class="meta">{ANO} vira o ano corrente.</div></div>
   <div class="f2"><div class="f"><label for="oci">Cidade</label><input id="oci" value="${esc(c.oficio_cidade||'Governador Valadares')}"></div><div class="f"><label for="op">Processo SEI de referência</label><input id="op" value="${esc(c.oficio_processo||'')}"></div></div>
   <div class="f"><label for="oa">Assunto</label><input id="oa" value="${esc(c.oficio_assunto||'Escala de compensação de horas')}"></div>
-  <div class="f"><label for="od">Destinatários</label><input id="od" value="${esc(c.oficio_destino||'Aos militares do PEMAD/PBRESC,')}"></div>${foot('Salvar')}`,()=>salvando(async()=>{
+  <div class="f"><label for="od">Destinatários</label><input id="od" value="${esc(c.oficio_destino||'Aos militares do PEMAD/PBRESC,')}"></div>
+  <div class="f"><label for="olh">Sugerir folga compulsória a partir de (horas no banco)</label><input id="olh" type="number" min="1" value="${LIMC()}"></div>${foot('Salvar')}`,()=>salvando(async()=>{
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val('oe')))return err('Informe um e-mail válido.');
-    await q(sb.from('config').update({oficio_email:val('oe'),oficio_cabecalho:val('oc'),oficio_cidade:val('oci'),oficio_processo:val('op'),oficio_assunto:val('oa'),oficio_destino:val('od')}).eq('id',1));
+    await q(sb.from('config').update({oficio_email:val('oe'),oficio_cabecalho:val('oc'),oficio_cidade:val('oci'),oficio_processo:val('op'),oficio_assunto:val('oa'),oficio_destino:val('od'),folga_comp_horas:+val('olh')||96}).eq('id',1));
     close();await recarrega('Configuração do ofício salva.')}));
 }
 
@@ -1794,6 +1796,9 @@ telas.comando=function(){
   <p class="meta">Abre o relatório para conferir, imprimir, salvar em PDF ou baixar.</p></div>
   <h2>Limpeza de pedidos</h2><div class="card"><h3>${n30} cartão(ões) decidido(s) há mais de 30 dias</h3><div class="meta">Excluídos da tela, os deferidos continuam valendo na escala e nos relatórios. Os decididos há mais de 90 dias saem da tela sozinhos, todo dia.</div><div class="acts"><button class="btn" data-act="pedArqTodos" ${n30?'':'disabled'}>Excluir da tela (${n30})</button></div></div>
   </section><section>
+  <h2>Planilhas da companhia</h2><div class="card"><h3>Banco de horas e plano de férias</h3><div class="meta">${c.sync_em?'Última leitura: '+new Date(c.sync_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+(c.sync_msg?'<br>'+esc(c.sync_msg):''):'Ainda não lidas. O robô lê todo dia às 5h.'}${c.sync_pedido?'<br><b>Leitura pedida: acontece em até 5 minutos.</b>':''}</div>
+  ${Object.keys(S.bh).length?`<div class="meta" style="margin-top:8px">${ativos().filter(m=>(bhv(m.id)||0)>=LIMC()).length} militar(es) com ${LIMC()} h ou mais no banco.</div>`:''}
+  <div class="acts ft"><button class="btn" data-act="syncPede" ${c.sync_pedido?'disabled':''}>Atualizar agora</button><button class="btn" data-act="bhLista">Ver banco de horas</button></div></div>
   <h2>Ofício semanal de folgas</h2><div class="card"><div class="row"><div><h3>${c.oficio_ativo?'Envio automático ligado':'Envio automático desligado'}</h3><div class="meta">${c.oficio_ativo?`Chega em ${esc(c.oficio_email||'')} no último dia útil de cada semana${ul?' (hoje é o último desta semana)':''}.`:'Ligue para receber o ofício pronto por e-mail toda semana.'}</div></div><span class="chip ${c.oficio_ativo?'c-ok':'c-none'}">${c.oficio_ativo?'Ligado':'Desligado'}</span></div>
   <div class="meta" style="margin-top:8px">O ofício desta semana trata das folgas de <b>${fmt(o.seg)} a ${fmt(o.dom)}</b>: ${o.L.length?o.L.map(r=>esc(r.mil)+' ('+fmtS(r.data)+')').join(', '):'nenhuma folga deferida até agora'}.</div>
   <div class="acts ft"><button class="btn pri" data-act="oficio">Gerar ofício agora</button><button class="btn" data-act="ofAtivo">${c.oficio_ativo?'Desligar envio semanal':'Ligar envio semanal'}</button><button class="btn" data-act="ofCfg">Configurar</button></div></div>
@@ -1828,6 +1833,54 @@ Object.assign(P2,{
   nPerm:async()=>{try{const r=await Notification.requestPermission();toast(r==='granted'?'Alertas ativados neste aparelho.':'Alertas não autorizados.');notifs()}catch(e){toast('Este navegador não permite alertas.')}}
 });
 if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.tela&&telas[e.data.tela]){S.tela=e.data.tela;render()}});
+
+/* ===================== banco de horas (planilha da companhia) e folgas compulsórias ===================== */
+S.bh=S.bh||{};
+LD.banco_horas=async()=>{let L=[];try{L=await ld('banco_horas',x=>x)}catch(e){L=[]}S.bh={};L.forEach(b=>S.bh[b.militar_id]=b)};
+const bhv=id=>S.bh[id]?+S.bh[id].horas:null;
+const bhTxt=id=>{const h=bhv(id);return h==null?'':`${h>0?'+':''}${h} h no banco`};
+const LIMC=()=>(S.cfg&&S.cfg.folga_comp_horas)||96;
+/* sugestões de folga compulsória para a semana que começa em seg */
+function sugComp(seg){
+  const lim=LIMC(),dias=[0,1,2,3,4,5,6].map(i=>addD(seg,i)),usados=new Set(),out=[];
+  const C=ativos().filter(m=>m.ala_id&&!m.canil_equipe&&bhv(m.id)!=null&&bhv(m.id)>=lim).sort((a,b)=>bhv(b.id)-bhv(a.id));
+  C.forEach(m=>{
+    const jaTem=S.ped.some(p=>p.tipo==='folga'&&p.status!=='indeferido'&&p.solicitante_id===m.id&&p.data>=addD(seg,-7)&&p.data<=addD(seg,13));
+    if(jaTem)return out.push({m,h:bhv(m.id),obs:'já tem folga pedida ou deferida perto desta semana'});
+    let best=null;
+    for(const d of dias){
+      if(d<=hoje()||usados.has(d)||!presente(m.id,d))continue;
+      const ant=addD(d,-4),dep=addD(d,4);if(motivo(m.id,ant)||motivo(m.id,dep))continue;
+      const p={id:'sim-'+m.id,tipo:'folga',solicitante_id:m.id,data:d,turno:'24',status:'pendente'},ck=checaFolga(p);
+      if(ck.ok<0)continue;const c={d,ok:ck.ok,txt:ck.txt,rem:ck.ok===0?ck.c[0]:null};
+      if(!best||(c.ok>best.ok))best=c;if(best.ok===1)break;
+    }
+    if(best){usados.add(best.d);out.push({m,h:bhv(m.id),...best})}
+    else out.push({m,h:bhv(m.id),obs:'sem plantão livre nesta semana (afastamento, liberação vizinha ou efetivo sem cobertura)'});
+  });
+  return out;
+}
+function sugCompH(seg){
+  const L=sugComp(seg),lim=LIMC();
+  if(!Object.keys(S.bh).length)return `<h3 style="margin-top:16px">Folgas compulsórias</h3><p class="meta">O banco de horas ainda não foi lido da planilha da companhia. Em Comando, toque em "Atualizar agora".</p>`;
+  return `<h3 style="margin-top:16px">Folgas compulsórias sugeridas (banco ≥ ${lim} h)</h3>${L.length?L.map(x=>`<div class="card" style="margin:8px 0;padding:12px"><div class="row"><div><b>${esc(nmi(x.m.id))}</b> · ${x.m.ala_id}ª Ala · <b>${x.h} h</b>${x.d?`<div class="meta">Sugestão: folga em <b>${fmt(x.d)} ${dow(x.d).slice(0,3)}</b> · ${x.ok===1?'sem remanejamento: '+esc(x.txt):`remanejar ${esc(nmi(x.rem.m.id))} (${x.rem.tipo==='inv'?'inversão, deixa '+fmtS(x.rem.sai):x.rem.tipo==='opp'?'ala contrária, deixa '+fmtS(x.rem.sai):'serviço extra'}${bhv(x.rem.m.id)!=null?' · '+bhTxt(x.rem.m.id):''})`}</div>`:`<div class="meta">${esc(x.obs)}</div>`}</div>${x.d?`<button class="btn sm pri" data-act="compOk" data-id="${x.m.id}" data-d="${x.d}">Conceder</button>`:''}</div></div>`).join(''):`<p class="meta">Nenhum militar com ${lim} h ou mais no banco.</p>`}`;
+}
+async function compOk(mid,d){
+  const x=sugComp(segDe(d)).find(y=>y.m.id===mid&&y.d===d);if(!x)return toast('A sugestão mudou; gere o ofício de novo.');
+  if(!confirm(`Conceder folga compulsória a ${nmi(mid)} em ${fmt(d)}${x.rem?` remanejando ${nmi(x.rem.m.id)}`:''}?`))return;
+  try{const r=await q(sb.from('pedidos').insert({tipo:'folga',solicitante_id:mid,data:d,turno:'24',obs:`Folga compulsória: ${x.h} h no banco`,criado_por:S.me.id}).select().single());
+    await q(sb.from('pedidos').update({status:'deferido',obs_cmt:`Folga compulsória concedida pelo comando (banco de ${x.h} h).`}).eq('id',r.id));
+    if(x.rem)await q(sb.from('remanejamentos').insert({pedido_id:r.id,militar_id:x.rem.m.id,data:d,deixa_data:x.rem.sai||null}));
+    TOUCH.add('remanejamentos');await recarrega(`Folga compulsória concedida a ${nmi(mid)} em ${fmtS(d)}.`);oficioVer(d)}catch(e){toast(traduz(e))}
+}
+async function syncPede(){try{await q(sb.from('config').update({sync_pedido:new Date().toISOString()}).eq('id',1));await recarrega('Pedido enviado ao robô: a leitura das planilhas acontece em até 5 minutos.')}catch(e){toast(traduz(e))}}
+Object.assign(P2,{compOk:d=>compOk(d.id,d.d),syncPede:()=>syncPede(),bhLista:()=>bhLista()});
+function bhLista(){
+  const L=ativos().filter(m=>bhv(m.id)!=null).sort((a,b)=>bhv(b.id)-bhv(a.id)),lim=LIMC();
+  modal(`<h3>Banco de horas</h3><p class="meta">Lido da planilha de controle de horas da companhia (aba RESUMO, coluna HE ATUAL)${S.cfg.sync_em?' em '+new Date(S.cfg.sync_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}.</p>
+  <table class="stack"><thead><tr><th>Militar</th><th>Escala</th><th class="num">Banco</th><th class="num">Plantões</th></tr></thead><tbody>${L.map(m=>`<tr><td>${esc(nmi(m.id))}${bhv(m.id)>=lim?' <span class="chip c-pend">≥ '+lim+' h</span>':''}</td><td data-l="Escala">${m.ala_id?m.ala_id+'ª Ala':m.canil_equipe?'Canil '+m.canil_equipe:'Adm.'}</td><td data-l="Banco" class="num"><b>${bhv(m.id)} h</b></td><td data-l="Plantões" class="num">${S.bh[m.id].plantoes??'—'}</td></tr>`).join('')||'<tr><td>Nenhum dado lido ainda.</td></tr>'}</tbody></table>
+  <div class="acts ft"><button class="btn" data-act="close">Fechar</button></div>`,null);
+}
 
 function render(){
   aplicaTema();
