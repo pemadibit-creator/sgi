@@ -388,7 +388,8 @@ const perVale=(id,x,y)=>!S.afe.length||S.afe.some(r=>r.militar_id===id&&r.inicio
 const ferNoPlano=(id,d)=>{for(const F of Object.values(S.planos)){if(F.fase!=='cons')continue;const a=(S.aloc[F.ano]||{})[id];if(a){const sl=slotsDe(F);for(const x of a.vagas){const v=sl[x];if(v&&v.ini<=d&&d<=v.fim&&perVale(id,v.ini,v.fim))return v.fp?'Férias-prêmio':'Férias'}}if(S.prem.some(p=>p.ano===F.ano&&p.militar_id===id&&p.cabe&&p.inicio<=d&&d<=premFim(p)&&perVale(id,p.inicio,premFim(p))))return 'Férias-prêmio'}return null};
 function motivo(id,d,extra){
   if(typeof id==='string'&&id.startsWith('ext:'))return null;
-  for(const p of S.ped)if(p.solicitante_id===id&&(p.status==='deferido'||p===extra)){if(p.tipo==='ferias'&&p.data<=d&&(p.data_fim||p.data)>=d)return 'Férias';if(p.tipo==='folga'&&p.data===d)return 'Folga '+(TURNO[p.turno]||'')}
+  const PL=extra&&extra.solicitante_id&&!S.ped.includes(extra)?S.ped.concat([extra]):S.ped;
+  for(const p of PL)if(p.solicitante_id===id&&(p.status==='deferido'||p===extra)){if(p.tipo==='ferias'&&p.data<=d&&(p.data_fim||p.data)>=d)return 'Férias';if(p.tipo==='folga'&&p.data===d)return 'Folga '+(TURNO[p.turno]||'')}
   const f=ferNoPlano(id,d);if(f)return f;
   const a=S.afs.find(a=>a.militar_id===id&&a.inicio<=d&&a.fim>=d);if(a)return a.tipo;
   return S.afe.some(a=>a.militar_id===id&&a.inicio<=d&&a.fim>=d)?'Afastado':null;
