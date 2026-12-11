@@ -400,14 +400,17 @@ function previstos(d,extra){
     const per=p.permutante_id||('ext:'+p.id);
     if(p.data===d&&ids.has(p.solicitante_id)){ids.delete(p.solicitante_id);ids.add(per);orig[per]=p.permutante_ext?'Sede 1ª CiaOp, troca com '+nmi(p.solicitante_id):'troca com '+nmi(p.solicitante_id)}
     if(p.permutante_id&&p.data_solicitada===d&&ids.has(p.permutante_id)){ids.delete(p.permutante_id);ids.add(p.solicitante_id);orig[p.solicitante_id]='troca com '+nmi(p.permutante_id)}});
-  const rems=S.rem.concat(extra&&extra.rem?[extra.rem]:[]);
-  rems.filter(r=>r.deixa_data===d).forEach(r=>ids.delete(r.militar_id));
+  const rems=S.rem.concat(extra&&extra.rem?[extra.rem]:[]),saiu=[];
+  S.ped.filter(p=>p.tipo==='troca'&&(p.status==='deferido'||p===extra)).forEach(p=>{
+    if(p.data===d&&mil(p.solicitante_id).ala_id===n)saiu.push({id:p.solicitante_id,m:`troca com ${p.permutante_id?nmi(p.permutante_id):'militar de fora'}${p.data_solicitada?': serve em '+fmtS(p.data_solicitada):''}`});
+    if(p.permutante_id&&p.data_solicitada===d&&mil(p.permutante_id).ala_id===n)saiu.push({id:p.permutante_id,m:`troca com ${nmi(p.solicitante_id)}: serve em ${fmtS(p.data)}`})});
+  rems.filter(r=>r.deixa_data===d).forEach(r=>{if(ids.has(r.militar_id))saiu.push({id:r.militar_id,m:`remanejado: cobre ${fmtS(r.data)} · ${alaN(r.data)}ª Ala`});ids.delete(r.militar_id)});
   rems.filter(r=>r.data===d).forEach(r=>{if(!ids.has(r.militar_id)){ids.add(r.militar_id);const m=porId(r.militar_id);orig[r.militar_id]=(r.deixa_data?'remanejado, deixa '+fmtS(r.deixa_data):'serviço extra')+(m&&m.ala_id?' · '+m.ala_id+'ª Ala':'')}});
   const pres=[],fora=[];
   [...ids].map(mil).sort(cmp).forEach(m=>{const mo=motivo(m.id,d,extra);mo?fora.push({id:m.id,m:mo}):pres.push({id:m.id,o:orig[m.id]||''})});
   const man=S.sdia.find(x=>x.data===d);
   const chefe=(man&&pres.find(p=>p.id===man.chefe_id))||pres.find(p=>p.id===ala.chefe_id)||pres.find(p=>grad(mil(p.id)))||pres[0];
-  return {n,ala,pres,fora,chefe:chefe&&chefe.id,man:!!(man&&chefe&&chefe.id===man.chefe_id),sub:!!(chefe&&ala.chefe_id&&chefe.id!==ala.chefe_id)};
+  return {n,ala,pres,fora,saiu:saiu.filter((x,i,a)=>!ids.has(x.id)&&a.findIndex(y=>y.id===x.id)===i),chefe:chefe&&chefe.id,man:!!(man&&chefe&&chefe.id===man.chefe_id),sub:!!(chefe&&ala.chefe_id&&chefe.id!==ala.chefe_id)};
 }
 const presente=(id,d,extra)=>previstos(d,extra).pres.some(x=>x.id===id);
 const descanso=(id,d,extra)=>[addD(d,-1),addD(d,1)].filter(x=>presente(id,x,extra));
@@ -571,7 +574,7 @@ escala(){
   <div class="cols"><section><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><h2>${p.n}ª Ala</h2><div class="cnt ${ok?'':'bad'}"><b>${p.pres.length}</b><span>em serviço · mínimo ${MIN()}</span></div></div>
   <p class="meta">Chefe de serviço: <b>${esc(p.chefe?nmi(p.chefe):'—')}</b>${p.man?' (definido pelo comando)':p.sub&&p.ala.chefe_id?` (substitui ${esc(nmi(p.ala.chefe_id))})`:''}</p>
   ${adm()?`<div class="f" style="margin:6px 0 10px"><label for="sdia">Chefe deste dia</label><select id="sdia" data-sdia="${d}"><option value="">Automático (chefe da ala ou graduado mais antigo)</option>${p.pres.filter(x=>!String(x.id).startsWith('ext:')).map(x=>`<option value="${x.id}" ${S.sdia.some(s=>s.data===d&&s.chefe_id===x.id)?'selected':''}>${esc(nmi(x.id))}</option>`).join('')}</select></div>`:''}
-  <ul class="sv">${p.pres.map(x=>`<li>${esc(nmi(x.id))}${x.id===p.chefe?' <span class="chip c-info">Chefe</span>':''}<span>${esc(x.o)}</span></li>`).join('')}${p.fora.map(x=>`<li class="off${adm()&&!String(x.id).startsWith('ext:')?' click':''}"${adm()&&!String(x.id).startsWith('ext:')?` data-act="afAbrir" data-id="${x.id}" data-d="${d}" title="Editar afastamento"`:''}>${esc(nmi(x.id))}<span>${esc(x.m)}${adm()&&!String(x.id).startsWith('ext:')?' ✎':''}</span></li>`).join('')}</ul>${adm()&&p.fora.length?'<p class="meta">Toque em um afastado para editar o afastamento ou as férias.</p>':''}
+  <ul class="sv">${p.pres.map(x=>`<li>${esc(nmi(x.id))}${x.id===p.chefe?' <span class="chip c-info">Chefe</span>':''}<span>${esc(x.o)}</span></li>`).join('')}${(p.saiu||[]).map(x=>`<li class="off">${esc(nmi(x.id))}<span>${esc(x.m)}</span></li>`).join('')}${p.fora.map(x=>`<li class="off${adm()&&!String(x.id).startsWith('ext:')?' click':''}"${adm()&&!String(x.id).startsWith('ext:')?` data-act="afAbrir" data-id="${x.id}" data-d="${d}" title="Editar afastamento"`:''}>${esc(nmi(x.id))}<span>${esc(x.m)}${adm()&&!String(x.id).startsWith('ext:')?' ✎':''}</span></li>`).join('')}</ul>${adm()&&p.fora.length?'<p class="meta">Toque em um afastado para editar o afastamento ou as férias.</p>':''}
   ${!ok?`<div class="warn">Serviço abaixo do efetivo mínimo.</div>`:''}
   ${cmt()?`<div class="minset"><span>Efetivo mínimo por plantão</span><button class="btn sm" data-act="min" data-n="-1" aria-label="Diminuir">−</button><b>${MIN()}</b><button class="btn sm" data-act="min" data-n="1" aria-label="Aumentar">+</button></div><button class="lnk" data-act="escRef">Ajustar sequência das alas</button>`:''}</section>
   <section>${servicoDireita(d,p)}<h2>Canil · equipes</h2><div class="card"><h3>${cd.exp.length?'Expediente: Equipe '+cd.exp.join(' e '):'Sem expediente'}${cd.sob.length?' · sobreaviso: Equipe '+cd.sob.join(', '):''}</h3>${['A','B'].filter(t=>cd.exp.includes(t)||cd.sob.includes(t)).map(t=>`<ul class="sv">${cd.mem(t).map(x=>`<li class="${x.m?'off':''}">${esc(nmi(x.id))}${mil(x.id).chefe_equipe?' <span class="chip c-info">Chefe</span>':''}<span>${esc(x.m||'Equipe '+t)}</span></li>`).join('')||'<li class="off">Ninguém nesta equipe</li>'}</ul>`).join('')}</div>
@@ -1381,16 +1384,17 @@ async function carregaP5(){if(!adm()){S.mails=[];return}try{S.mails=await q(sb.f
 let CARR=0,RT=null,rtT=null,ocultoEm=0;const TOUCH=new Set(),RECENT={},rtQ=new Set();
 {const _from=sb.from.bind(sb);sb.from=t=>{if(!CARR)TOUCH.add(t);return _from(t)};const _rpc=sb.rpc.bind(sb);sb.rpc=(f,a)=>{if(!CARR){TOUCH.add('pedidos_acesso');TOUCH.add('militares')}return _rpc(f,a)}}
 const ld=(t,f)=>q(f(sb.from(t).select('*')));
+const CORTE=()=>addD(hoje(),-365);
 const LD={
   efetivo:async()=>{S.ef=await ld('efetivo',x=>x)},
   militares:async()=>{if(adm()){const f=await ld('militares',x=>x);S.full=Object.fromEntries(f.map(m=>[m.id,m]));if(S.full[S.me.id])S.me=S.full[S.me.id]}else{const me=await ld('militares',x=>x.eq('id',S.me.id).maybeSingle());if(me)S.me=me;S.full={[S.me.id]:S.me}}},
   alas:async()=>{S.alas=await ld('alas',x=>x.order('id'))},
   config:async()=>{S.cfg=(await ld('config',x=>x.maybeSingle()))||{}},
   pedidos_acesso:async()=>{S.acc=adm()?await ld('pedidos_acesso',x=>x.eq('status','pendente').order('criado_em')):[]},
-  pedidos:async()=>{S.ped=await ld('pedidos',x=>x.order('criado_em',{ascending:false}))},
-  remanejamentos:async()=>{S.rem=await ld('remanejamentos',x=>x)},
-  afastamentos:async()=>{const [a,b]=await Promise.all([ld('afastamentos',x=>x),ld('afastamentos_escala',x=>x)]);S.afs=a;S.afe=b},
-  servico_dia:async()=>{S.sdia=await ld('servico_dia',x=>x)},
+  pedidos:async()=>{S.ped=await ld('pedidos',x=>x.or(`status.eq.pendente,data.gte.${CORTE()},data_fim.gte.${CORTE()},data_solicitada.gte.${CORTE()},and(data.is.null,criado_em.gte.${CORTE()})`).order('criado_em',{ascending:false}))},
+  remanejamentos:async()=>{S.rem=await ld('remanejamentos',x=>x.gte('data',CORTE()))},
+  afastamentos:async()=>{const [a,b]=await Promise.all([ld('afastamentos',x=>x.gte('fim',CORTE())),ld('afastamentos_escala',x=>x.gte('fim',CORTE()))]);S.afs=a;S.afe=b},
+  servico_dia:async()=>{S.sdia=await ld('servico_dia',x=>x.gte('data',CORTE()))},
   ferias_planos:async()=>{const pl=await ld('ferias_planos',x=>x);S.planos=Object.fromEntries(pl.map(p=>[p.ano,p]));if(!S.anoF||!S.planos[S.anoF]){const ks=Object.keys(S.planos).map(Number).sort();const y=+hoje().slice(0,4);S.anoF=ks.find(k=>k>y)||ks[ks.length-1]||null}},
   ferias_preferencias:async()=>{const pr=await ld('ferias_preferencias',x=>x);S.pref={};pr.forEach(p=>{(S.pref[p.ano]||(S.pref[p.ano]={}))[p.militar_id]=p.opcoes})},
   ferias_alocacao:async()=>{const al=await ld('ferias_alocacao',x=>x);S.aloc={};al.forEach(a=>{(S.aloc[a.ano]||(S.aloc[a.ano]={}))[a.militar_id]={vagas:a.vagas,opcao:a.opcao}})},
@@ -1401,13 +1405,13 @@ const LD={
   conferencias:async()=>{S.conf=await ld('conferencias',x=>x.gte('data',addD(hoje(),-30)))},
   checklists_viatura:async()=>{S.vchk=await ld('checklists_viatura',x=>x.gte('data',addD(hoje(),-120)).order('criado_em',{ascending:false}))},
   movimentacoes:async()=>{S.mov=await ld('movimentacoes',x=>x.order('criado_em',{ascending:false}).limit(500))},
-  emprestimos:async()=>{S.emp=await ld('emprestimos',x=>x.order('saida',{ascending:false}))},
+  emprestimos:async()=>{S.emp=await ld('emprestimos',x=>x.or(`status.eq.aberto,saida.gte.${CORTE()}`).order('saida',{ascending:false}))},
   solicitacoes:async()=>{S.sol=await ld('solicitacoes',x=>x.order('data',{ascending:false}).limit(300))},
   epi:async()=>{S.epi=await ld('epi',x=>x)},
-  recebimentos:async()=>{S.rec=await ld('recebimentos',x=>x.order('data',{ascending:false}))},
+  recebimentos:async()=>{S.rec=await ld('recebimentos',x=>x.or(`status.neq.concluido,data.gte.${CORTE()}`).order('data',{ascending:false}))},
   caes:async()=>{S.caes=await ld('caes',x=>x)},
-  caes_registros:async()=>{S.creg=await ld('caes_registros',x=>x)},
-  caes_tratamentos:async()=>{S.ctrat=await ld('caes_tratamentos',x=>x)},
+  caes_registros:async()=>{S.creg=await ld('caes_registros',x=>x.gte('data',addD(hoje(),-730)))},
+  caes_tratamentos:async()=>{S.ctrat=await ld('caes_tratamentos',x=>x.or(`feito_em.is.null,data_prevista.gte.${CORTE()}`))},
   caes_certificacoes:async()=>{S.ccert=await ld('caes_certificacoes',x=>x)},
   recebimento_semovente:async()=>{S.rsem=await ld('recebimento_semovente',x=>x.gte('data',addD(hoje(),-30)))},
   emails:async()=>{if(!adm()){S.mails=[];return}try{S.mails=await ld('emails',x=>x.order('criado_em',{ascending:false}).limit(60))}catch(e){S.mails=[]}}
@@ -1429,10 +1433,12 @@ function ligaRealtime(){
   try{RT=sb.channel('sgi-db').on('postgres_changes',{event:'*',schema:'public'},p=>{const t=p.table;if(!t||Date.now()-(RECENT[t]||0)<2500)return;rtQ.add(t);clearTimeout(rtT);rtT=setTimeout(rtFlush,700)}).subscribe()}catch(e){RT=null}
 }
 function desligaRealtime(){try{if(RT)sb.removeChannel(RT)}catch(e){}RT=null}
+window.addEventListener('online',()=>{if(S.me)atualizaTudo()});
 async function rtFlush(){const ts=[...rtQ];rtQ.clear();if(!S.me||!ts.length)return;try{await carrega(ts);if(!digitando())render()}catch(e){}}
-async function atualizaTudo(){if(!S.me)return;try{await carrega(null);if(!digitando())render()}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)ocultoEm=Date.now();else if(S.me&&Date.now()-ocultoEm>15000)atualizaTudo()});
-setInterval(()=>{if(S.me&&!document.hidden&&!$('#ov').classList.contains('show'))atualizaTudo()},300000);
+async function atualizaTudo(){if(!S.me)return;ultTudo=Date.now();if(!RT)ligaRealtime();try{await carrega(null);if(!digitando())render()}catch(e){}}
+let ultTudo=Date.now();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)ocultoEm=Date.now();else if(S.me&&Date.now()-ocultoEm>120000)atualizaTudo()});
+setInterval(()=>{if(S.me&&!document.hidden&&!$('#ov').classList.contains('show')&&Date.now()-ultTudo>1740000)atualizaTudo()},60000);
 
 /* ---------- 4. botão de salvar volta a ficar ativo depois de um aviso ---------- */
 async function salvando(fn){
@@ -1720,6 +1726,8 @@ async function relMes(tipo,ym){
   const kp=a=>`<div class="kp">${a.map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join('')}</div>`;
   let H='';
   const busca=async(t,col)=>{try{return await q(sb.from(t).select('*').gte(col,ini).lte(col,fim))}catch(e){return []}};
+  if(ini<CORTE()){const [p0,a0,r0,c0]=await Promise.all([busca('pedidos','data'),busca('afastamentos','inicio'),busca('remanejamentos','data'),busca('recebimentos','data')]);
+    const mix=(A,B)=>{const ids=new Set(A.map(x=>x.id));return A.concat(B.filter(x=>!ids.has(x.id)))};S.ped=mix(S.ped,p0);S.afs=mix(S.afs,a0);S.rem=mix(S.rem,r0);S.rec=mix(S.rec,c0)}
   const [cf,ck,mv,ds,rs]=await Promise.all([tem('carga')?busca('conferencias','data'):[],tem('carga')?busca('checklists_viatura','data'):[],tem('carga')||tem('receb')?busca('movimentacoes','data'):[],tem('pessoal')?busca('designacoes','data'):[],tem('canil')?busca('recebimento_semovente','data'):[]]);
   if(tem('pessoal')){
     const at=ativos(),por=g=>at.filter(m=>grupo(m.id)===g).length,esc_=dias.map(d=>({d,p:previstos(d)})),baixo=esc_.filter(x=>x.d<=ate&&x.p.pres.length<MIN());
@@ -2032,14 +2040,16 @@ $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
 /* ---------- partida ---------- */
-async function entrar(){
+let ENTRANDO=null;
+function entrar(){if(ENTRANDO)return ENTRANDO;ENTRANDO=entrar0().finally(()=>{ENTRANDO=null});return ENTRANDO}
+async function entrar0(){
   S.carregando=true;render();
   try{const {data}=await sb.auth.getSession();S.sess=data.session;if(S.sess){await carregaMe();if(S.me)await carregaTudo()}}catch(e){toast(traduz(e))}
   S.carregando=false;render();
 }
 sb.auth.onAuthStateChange((ev,sess)=>{
   if(ev==='PASSWORD_RECOVERY'){S.recupera=true;S.sess=sess;render();return}
-  if(ev==='SIGNED_IN'&&(!S.sess||S.sess.user.id!==sess.user.id)){S.sess=sess;setTimeout(entrar,0)}
+  if(ev==='SIGNED_IN'&&!ENTRANDO&&(!S.sess||S.sess.user.id!==sess.user.id)&&!(S.me&&S.me.user_id===sess.user.id)){S.sess=sess;setTimeout(entrar,0)}
   if(ev==='SIGNED_OUT'){S.sess=null;S.me=null;render()}
 });
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
