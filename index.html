@@ -230,13 +230,47 @@ details.bx>.bxc{padding:0 14px 14px}
  .navbg.open{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:55}
  main{padding-bottom:24px!important}
 }
+/* ajustes 11/12 (2): revisão gráfica */
+.brand{min-width:0}
+.ttl{min-width:0;overflow:hidden}
+.ttl .l{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:699px){.ttl .l{display:none}}
+.top .tbtn,.top .who{flex:none}
+@media(max-width:699px){
+ .top{gap:8px;padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+ .brand{gap:8px}
+ .ttl .s{display:block;font-size:22px;line-height:1}
+ .ttl .s small{display:block;font:700 11px/1.2 Barlow,sans-serif;letter-spacing:.04em;color:#ffb27a;margin-top:2px}
+ .top .tbtn,.top .who{width:40px;height:40px;min-height:40px}
+ .top .who{padding:0;justify-content:center}
+}
+@media(max-width:359px){.emb{display:none}}
+.kpis{grid-template-columns:repeat(var(--kc,3),minmax(0,1fr))}
+@media(max-width:699px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.warn{margin:12px 0}
+.kpis+.warn,.kpis+.amin{margin-top:18px}
+.amin{background:color-mix(in srgb,var(--amb) 14%,var(--panel));border-left:4px solid var(--amb);border-radius:10px;padding:14px 16px;margin:18px 0 22px}
+.amin b{display:block;margin-bottom:8px;font-size:16px}
+.amin ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.amin a{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;background:var(--bg);color:inherit;text-decoration:none;font-weight:600;min-height:44px}
+.amin a span{color:var(--red);font-weight:800;white-space:nowrap}
+.acts.hs,.seg.hs{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.acts.hs.fim,.seg.hs.fim{-webkit-mask-image:none;mask-image:none}
+h2{margin-top:28px}
+main>h1+.sub+h2,main>.kpis+h2{margin-top:24px}
+.card+h2,.cols h2:first-child{margin-top:22px}
+.cols>div>h2:first-child{margin-top:0}
+.ulist{margin:4px 0 8px;padding-left:18px}.ulist li{margin:2px 0}
+details.bx>summary{flex-wrap:wrap;row-gap:6px}
+details.bx>summary h3{flex:1 1 12em;min-width:0}
+#sheet details.bx>summary h3{font-size:15px;line-height:1.25}
 </style>
 </head>
 <body class="out">
 <div id="login"></div>
 <header class="top">
   <button class="tbtn menu" id="menuBtn" data-act="menu" aria-label="Abrir menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-  <div class="brand"><div class="emb" id="emb"></div><div class="ttl"><span class="l">Sistema de Gestão Integral · PEMAD/PBRESC</span><span class="s">SGI · PEMAD/PBRESC</span></div></div>
+  <div class="brand"><div class="emb" id="emb"></div><div class="ttl"><span class="l">Sistema de Gestão Integral · PEMAD/PBRESC</span><span class="s">SGI<small>PEMAD/PBRESC</small></span></div></div>
   <button class="tbtn bell" id="bell" data-act="notifs" aria-label="Avisos"></button>
   <button class="tbtn" id="tbtn" data-act="tcyc" aria-label="Tema"></button>
   <button class="who" id="who" data-act="perfil" aria-label="Minha conta"></button>
@@ -333,8 +367,8 @@ const cartaoEntrada=h=>`<div class="login"><div class="lside"><div class="emb">$
 function novaSenhaH(){return cartaoEntrada(`<h2 style="margin:0">Nova senha</h2><form id="nsf" novalidate><div class="f"><label for="ns1">Nova senha (mínimo 8 caracteres)</label><input id="ns1" type="password" autocomplete="new-password"></div><div class="f"><label for="ns2">Repita a senha</label><input id="ns2" type="password" autocomplete="new-password"></div><div class="err" id="nserr"></div><button class="btn pri" type="submit">Salvar senha</button></form>`)}
 
 /* ---------- telas do app ---------- */
-const IC={inicio:'<path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/>',escala:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15h3"/>',pedidos:'<path d="M7 3h10v4H7zM5 6h2M17 6h2v15H5V6M8 11h8M8 15h8"/>',carga:'<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>',receb:'<path d="M4 4h16v6H4zM6 10v10h12V10M10 14h4"/>',canil:'<ellipse cx="12" cy="16" rx="4.5" ry="3.8"/><ellipse cx="6" cy="10.5" rx="1.9" ry="2.4"/><ellipse cx="18" cy="10.5" rx="1.9" ry="2.4"/><ellipse cx="9.3" cy="6" rx="1.9" ry="2.5"/><ellipse cx="14.7" cy="6" rx="1.9" ry="2.5"/>',efetivo:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c.5-4 3.5-6 7-6s6.5 2 7 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .8 3.5 2.8 4 6"/>'};
-const NAV=[['inicio','Início'],['escala','Serviço'],['pedidos','Pedidos'],['efetivo','Efetivo'],['carga','Carga'],['receb','Receb.'],['canil','Canil']];
+const IC={grte:'<path d="M12 3 4 7v6c0 4.4 3.4 7.6 8 8 4.6-.4 8-3.6 8-8V7z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',inicio:'<path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/>',escala:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15h3"/>',pedidos:'<path d="M7 3h10v4H7zM5 6h2M17 6h2v15H5V6M8 11h8M8 15h8"/>',carga:'<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>',receb:'<path d="M4 4h16v6H4zM6 10v10h12V10M10 14h4"/>',canil:'<ellipse cx="12" cy="16" rx="4.5" ry="3.8"/><ellipse cx="6" cy="10.5" rx="1.9" ry="2.4"/><ellipse cx="18" cy="10.5" rx="1.9" ry="2.4"/><ellipse cx="9.3" cy="6" rx="1.9" ry="2.5"/><ellipse cx="14.7" cy="6" rx="1.9" ry="2.5"/>',efetivo:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c.5-4 3.5-6 7-6s6.5 2 7 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .8 3.5 2.8 4 6"/>'};
+const NAV=[['inicio','Início'],['escala','Serviço'],['pedidos','Pedidos'],['efetivo','Efetivo'],['carga','Carga'],['receb','Receb.'],['canil','Canil'],['grte','GrTE e Trein.']];
 const navH=()=>NAV.concat(cmt()?[['comando','Comando']]:[]).map(([k,t])=>`<button class="nav ${S.tela===k?'on':''}" data-act="tela" data-k="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${IC[k]}</svg>${t}</button>`).join('');
 const chipAcesso=m=>m.tem_acesso?'<span class="chip c-ok">Acesso ativo</span>':S.acc.some(a=>a.militar_id===m.id)?'<span class="chip c-pend">Pede acesso</span>':'<span class="chip c-none">Sem cadastro</span>';
 
@@ -425,8 +459,8 @@ function previstos(d,extra){
   const pres=[],fora=[];
   [...ids].map(mil).sort(cmp).forEach(m=>{const mo=motivo(m.id,d,extra);mo?fora.push({id:m.id,m:mo}):pres.push({id:m.id,o:orig[m.id]||''})});
   const man=S.sdia.find(x=>x.data===d);
-  const pp=pres.filter(p=>!String(p.id).startsWith('ref:')),chefe=(man&&pres.find(p=>p.id===man.chefe_id))||pp.find(p=>p.id===ala.chefe_id)||pp.find(p=>grad(mil(p.id)))||pp[0]||pres[0];
-  return {n,ala,pres,fora,saiu:saiu.filter((x,i,a)=>!ids.has(x.id)&&a.findIndex(y=>y.id===x.id)===i),chefe:chefe&&chefe.id,man:!!(man&&chefe&&chefe.id===man.chefe_id),sub:!!(chefe&&ala.chefe_id&&chefe.id!==ala.chefe_id)};
+  const rc=refChefe(d),pp=pres.filter(p=>!String(p.id).startsWith('ref:')),chefe0=(man&&pres.find(p=>p.id===man.chefe_id))||pp.find(p=>p.id===ala.chefe_id)||pp.find(p=>grad(mil(p.id)))||pp[0]||pres[0],chefe=(rc&&pres.find(p=>p.id==='ref:'+rc.id))||chefe0;
+  return {n,ala,pres,fora,saiu:saiu.filter((x,i,a)=>!ids.has(x.id)&&a.findIndex(y=>y.id===x.id)===i),chefe:chefe&&chefe.id,sgi:chefe0&&chefe0.id,man:!!(man&&chefe&&chefe.id===man.chefe_id),sub:!!(chefe&&ala.chefe_id&&chefe.id!==ala.chefe_id)};
 }
 const presente=(id,d,extra)=>previstos(d,extra).pres.some(x=>x.id===id);
 const descanso=(id,d,extra)=>[addD(d,-1),addD(d,1)].filter(x=>presente(id,x,extra));
@@ -497,8 +531,8 @@ const planoAt=()=>S.planos[S.anoF]||null;
 
 /* ---------- cartões de pedido ---------- */
 const chipSt=s=>`<span class="chip ${s==='deferido'?'c-ok':s==='indeferido'?'c-no':'c-pend'}">${s==='pendente'?'Aguardando':s==='deferido'?'Deferido':'Indeferido'}</span>`;
-const chefeHoje=()=>!!(S.me&&previstos(hoje()).chefe===S.me.id);
-const vePedidos=()=>adm()||!!(previstos(hoje()).chefe===S.me.id);
+const chefeHoje=()=>!!(S.me&&souChefe());
+const vePedidos=()=>adm()||souChefe();
 /* ---------- busca e filtros nos pedidos ---------- */
 const pedVer=ve=>S.pver||(ve?'todos':'meus');
 const pedTodosOk=ve=>ve||S.ped_t!=='outros';
@@ -566,11 +600,11 @@ inicio(){
   const vr=vtrs().filter(v=>v.situacao&&v.situacao!=='Operando'),bx=baixos(),sa=S.sol.filter(x=>x.status==='aberta'),ea=empAb().filter(e=>e.devolucao_prevista<T);
   const atH=adm()?[vr.length&&`<div class="card"><h3>${vr.length} viatura(s) fora da condição plena</h3><div class="meta">${vr.map(v=>esc(v.nome)+': '+esc(v.situacao.toLowerCase())).join(' · ')}</div></div>`,(sa.length||bx.length)&&`<div class="card"><h3>${sa.length} solicitação(ões) aguardando envio</h3><div class="meta">${bx.length} consumível(is) abaixo do mínimo${bx.length?': '+bx.map(i=>esc(i.nome.split(',')[0])).join(' · '):''}</div><div class="acts"><button class="btn sm" data-act="supGo">Abrir</button></div></div>`,S.rec.filter(r=>r.status==='registrado').length&&`<div class="card"><h3>${S.rec.filter(r=>r.status==='registrado').length} recebimento(s) sem envio à Suprimentos</h3><div class="meta">${S.rec.filter(r=>r.status==='registrado').map(r=>esc(r.descricao)).join(' · ')}</div><div class="acts"><button class="btn sm" data-act="tela" data-k="receb">Abrir</button></div></div>`,S.ctrat.filter(x=>!x.feito_em&&x.data_prevista<=T).length&&`<div class="card"><h3>${S.ctrat.filter(x=>!x.feito_em&&x.data_prevista<=T).length} tratamento(s) de cão para hoje ou atrasado(s)</h3><div class="acts"><button class="btn sm" data-act="tela" data-k="canil">Abrir canil</button></div></div>`,ea.length&&`<div class="card"><h3>${ea.length} empréstimo(s) em atraso</h3><div class="meta">${ea.map(e=>esc((itDe(e.item_id)||{}).nome||'item')+' com '+esc(e.recebedor)).join(' · ')}</div></div>`].filter(Boolean).join(''):'';
   let main='';
-  if(cmt())main=alertaMinH()+`<h2>Aguardando sua decisão</h2>${pend.map(p=>pedCard(p,1)).join('')||'<p class="meta">Nada pendente.</p>'}`;
-  else if(adm())main=alertaMinH()+`<h2>Pedidos em análise</h2>${pend.map(p=>pedCard(p,1)).join('')||'<p class="meta">Nada pendente.</p>'}<button class="btn pri" data-act="afEd">Registrar licença ou dispensa</button>`;
-  else main=alertaMinH()+missH+`${S.bh&&S.bh[S.me.id]?`<div class="card"><div class="row"><div><h3>Seu banco de horas</h3><div class="meta">Planilha de controle de horas da companhia${S.cfg.sync_em?' · lida em '+fmt(S.cfg.sync_em.slice(0,10)):''}</div></div><b style="font-size:22px">${bhv(S.me.id)} h</b></div></div>`:''}${hj.chefe===S.me.id?`<div class="card"><h3>Você é o chefe de serviço hoje</h3><div class="meta">${hj.n}ª Ala · ${hj.pres.length} militares em serviço</div><div class="acts"><button class="btn pri sm" data-act="tela" data-k="escala">Ver o serviço</button></div></div>`:''}<h2>Meus pedidos</h2>${meus.map(p=>pedCard(p,0)).join('')||'<p class="meta">Nenhum.</p>'}<button class="btn pri" data-act="novo">Novo pedido</button>`;
+  if(cmt())main=`<h2>Aguardando sua decisão</h2>${pend.map(p=>pedCard(p,1)).join('')||'<p class="meta">Nada pendente.</p>'}`;
+  else if(adm())main=`<h2>Pedidos em análise</h2>${pend.map(p=>pedCard(p,1)).join('')||'<p class="meta">Nada pendente.</p>'}<button class="btn pri" data-act="afEd">Registrar licença ou dispensa</button>`;
+  else main=missH+`${S.bh&&S.bh[S.me.id]?`<div class="card"><div class="row"><div><h3>Seu banco de horas</h3><div class="meta">Planilha de controle de horas da companhia${S.cfg.sync_em?' · lida em '+fmt(S.cfg.sync_em.slice(0,10)):''}</div></div><b style="font-size:22px">${bhv(S.me.id)} h</b></div></div>`:''}${hj.chefe===S.me.id?`<div class="card"><h3>Você é o chefe de serviço hoje</h3><div class="meta">${hj.n}ª Ala · ${hj.pres.length} militares em serviço</div><div class="acts"><button class="btn pri sm" data-act="tela" data-k="escala">Ver o serviço</button></div></div>`:''}<h2>Meus pedidos</h2>${meus.map(p=>pedCard(p,0)).join('')||'<p class="meta">Nenhum.</p>'}<button class="btn pri" data-act="novo">Novo pedido</button>`;
   return `<h1>Olá, ${esc(nm(S.me))}</h1><p class="sub">${dow(T)}, ${fmt(T)} · ${esc(PERF[S.me.perfil])}</p>
-  <div class="kpis"><div class="kpi"><b>${at.length}</b><span>Efetivo do pelotão</span></div><div class="kpi ${hj.pres.length<MIN()?'alert':''}"><b>${hj.pres.length}/${MIN()}</b><span>Serviço de hoje (${hj.n}ª Ala)</span></div><div class="kpi"><b>${af.length}</b><span>Afastados hoje</span></div><div class="kpi ${pend.length&&adm()?'alert':''}"><b>${pend.length}</b><span>Pedidos aguardando</span></div>${locs().length?`<div class="kpi ${locs().some(l=>!confDe(l.id,T))?'alert':''}"><b>${locs().filter(l=>!confDe(l.id,T)).length}</b><span>Conferências pendentes hoje</span></div>`:''}${vtrs().length?`<div class="kpi ${vtrs().some(v=>v.situacao==='Baixada')?'alert':''}"><b>${vtrs().filter(v=>v.situacao==='Operando').length}/${vtrs().length}</b><span>Viaturas operando sem restrição</span></div>`:''}</div>
+  <div class="kpis"><div class="kpi"><b>${at.length}</b><span>Efetivo do pelotão</span></div><div class="kpi ${hj.pres.length<MIN()?'alert':''}"><b>${hj.pres.length}/${MIN()}</b><span>Serviço de hoje (${hj.n}ª Ala)</span></div><div class="kpi"><b>${af.length}</b><span>Afastados hoje</span></div><div class="kpi ${pend.length&&adm()?'alert':''}"><b>${pend.length}</b><span>Pedidos aguardando</span></div>${locs().length?`<div class="kpi ${locs().some(l=>!confDe(l.id,T))?'alert':''}"><b>${locs().filter(l=>!confDe(l.id,T)).length}</b><span>Conferências pendentes hoje</span></div>`:''}${vtrs().length?`<div class="kpi ${vtrs().some(v=>v.situacao==='Baixada')?'alert':''}"><b>${vtrs().filter(v=>v.situacao==='Operando').length}/${vtrs().length}</b><span>Viaturas operando sem restrição</span></div>`:''}</div>${alertaMinH()}
   <div class="cols"><section>${main}</section><section>
   <h2>Serviço de hoje</h2><div class="card"><h3>${hj.n}ª Ala · chefe ${esc(hj.chefe?nmi(hj.chefe):'—')}</h3><div class="meta">${hj.pres.map(x=>esc(mil(x.id).nome_guerra)).join(' · ')||'Ninguém previsto'}</div><div class="meta">Canil: ${cd.exp.length?'expediente da Equipe '+cd.exp.join(' e '):'sem expediente'}${cd.sob.length?' · sobreaviso da Equipe '+cd.sob.join(', '):''}</div><div class="acts"><button class="btn sm" data-act="tela" data-k="escala">Abrir serviço do dia</button></div></div>
   <h2>Afastados hoje</h2>${af.map(x=>`<div class="day"><b>${esc(x.m.split(' ')[0])}</b><div>${esc(nmi(x.id))}<div class="meta">${esc(x.m)}</div></div></div>`).join('')||'<p class="meta">Ninguém afastado.</p>'}
@@ -589,9 +623,9 @@ escala(){
   <div class="f" style="max-width:260px;margin:8px 0 0"><label for="diaIr">Ir para a data</label><input type="date" id="diaIr" value="${d}"></div>
   <div class="seg" style="margin-top:6px">${sem.slice(0,7).map(x=>{const v=previstos(x);return `<button class="${x===d?'on':''}" data-act="diaV" data-k="${x}">${fmtS(x)} · ${v.n}ª <span class="meta">(${v.pres.length})</span></button>`}).join('')}</div>
   ${d!==T?'<button class="lnk" data-act="diaV" data-k="'+T+'">Voltar para hoje</button>':''}
-  <div class="cols"><section><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><h2>${p.n}ª Ala</h2><div class="cnt ${ok?'':'bad'}"><b>${p.pres.length}</b><span>em serviço · mínimo ${MIN()}</span></div></div>${podeReforco(d)?`<div class="acts" style="margin:6px 0 0"><button class="btn sm ${ok?'':'pri'}" data-act="refEd" data-d="${d}">Reforço de outro pelotão</button></div>`:''}${(S.refs||[]).filter(r=>r.data===d).map(r=>`<div class="meta" style="margin-top:6px">Reforço: <b>${esc(r.posto+' '+r.nome)}</b> · ${esc(r.obm||'')}${r.obs?' · '+esc(r.obs):''}${podeReforco(d)?` <button class="btn sm" data-act="refDel" data-id="${r.id}">Retirar</button>`:''}</div>`).join('')}
-  <p class="meta">Chefe de serviço: <b>${esc(p.chefe?nmi(p.chefe):'—')}</b>${p.man?' (definido pelo comando)':p.sub&&p.ala.chefe_id?` (substitui ${esc(nmi(p.ala.chefe_id))})`:''}</p>
-  ${adm()?`<div class="f" style="margin:6px 0 10px"><label for="sdia">Chefe deste dia</label><select id="sdia" data-sdia="${d}"><option value="">Automático (chefe da ala ou graduado mais antigo)</option>${p.pres.filter(x=>!String(x.id).startsWith('ext:')).map(x=>`<option value="${x.id}" ${S.sdia.some(s=>s.data===d&&s.chefe_id===x.id)?'selected':''}>${esc(nmi(x.id))}</option>`).join('')}</select></div>`:''}
+  <div class="cols"><section><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><h2>${p.n}ª Ala</h2><div class="cnt ${ok?'':'bad'}"><b>${p.pres.length}</b><span>em serviço · mínimo ${MIN()}</span></div></div>${podeReforco(d)?`<div class="acts" style="margin:6px 0 0"><button class="btn sm ${ok?'':'pri'}" data-act="refEd" data-d="${d}">Reforço de outro pelotão</button></div>`:''}${(S.refs||[]).filter(r=>r.data===d).map(r=>`<div class="meta" style="margin-top:6px">Reforço: <b>${esc(r.posto+' '+r.nome)}</b> · ${esc(r.obm||'')}${r.chefe?' · <span class="chip c-pend">chefe de serviço</span>':''}${r.obs?' · '+esc(r.obs):''}${podeReforco(d)?` <button class="btn sm" data-act="refDel" data-id="${r.id}">Retirar</button>`:''}</div>`).join('')}
+  <p class="meta">Chefe de serviço: <b>${esc(p.chefe?nmi(p.chefe):'—')}</b>${String(p.chefe).startsWith('ref:')?` (reforço designado pelo comandante) · no SGI, quem registra pelo chefe é <b>${esc(p.sgi?nmi(p.sgi):'—')}</b>`:p.man?' (definido pelo comando)':p.sub&&p.ala.chefe_id?` (substitui ${esc(nmi(p.ala.chefe_id))})`:''}</p>
+  ${adm()?`<div class="f" style="margin:6px 0 10px"><label for="sdia">Chefe deste dia</label><select id="sdia" data-sdia="${d}"><option value="">Automático (chefe da ala ou graduado mais antigo)</option>${p.pres.filter(x=>!String(x.id).startsWith('ext:')&&!String(x.id).startsWith('ref:')).map(x=>`<option value="${x.id}" ${!refChefe(d)&&S.sdia.some(s=>s.data===d&&s.chefe_id===x.id)?'selected':''}>${esc(nmi(x.id))}</option>`).join('')}${cmt()?(S.refs||[]).filter(r=>r.data===d).map(r=>`<option value="ref:${r.id}" ${r.chefe?'selected':''}>${esc(r.posto+' '+r.nome)} · reforço (${esc(r.obm||'outro pelotão')})</option>`).join(''):''}</select>${cmt()&&(S.refs||[]).some(r=>r.data===d)?'<div class="meta">Só o comandante pode pôr um militar de reforço na chefia.</div>':''}</div>`:''}
   <ul class="sv">${p.pres.map(x=>`<li>${esc(nmi(x.id))}${x.id===p.chefe?' <span class="chip c-info">Chefe</span>':''}<span>${esc(x.o)}</span></li>`).join('')}${(p.saiu||[]).map(x=>`<li class="off">${esc(nmi(x.id))}<span>${esc(x.m)}</span></li>`).join('')}${p.fora.map(x=>`<li class="off${adm()&&!String(x.id).startsWith('ext:')?' click':''}"${adm()&&!String(x.id).startsWith('ext:')?` data-act="afAbrir" data-id="${x.id}" data-d="${d}" title="Editar afastamento"`:''}>${esc(nmi(x.id))}<span>${esc(x.m)}${adm()&&!String(x.id).startsWith('ext:')?' ✎':''}</span></li>`).join('')}</ul>${adm()&&p.fora.length?'<p class="meta">Toque em um afastado para editar o afastamento ou as férias.</p>':''}
   ${!ok?`<div class="warn">Serviço abaixo do efetivo mínimo.</div>`:''}
   ${cmt()?`<div class="minset"><span>Efetivo mínimo por plantão</span><button class="btn sm" data-act="min" data-n="-1" aria-label="Diminuir">−</button><b>${MIN()}</b><button class="btn sm" data-act="min" data-n="1" aria-label="Aumentar">+</button></div><button class="lnk" data-act="escRef">Ajustar sequência das alas</button>`:''}</section>
@@ -862,7 +896,10 @@ document.addEventListener('change',async e=>{
   const t=e.target;if(!t.dataset)return;
   if(t.dataset.ano){S.anoF=+t.value;render()}
   else if(t.dataset.fmil){S.fmil=t.value;render()}
-  else if(t.dataset.sdia){const d=t.dataset.sdia;try{if(t.value)await q(sb.from('servico_dia').upsert({data:d,chefe_id:t.value},{onConflict:'data'}));else await q(sb.from('servico_dia').delete().eq('data',d));await recarrega('Chefe do dia atualizado.')}catch(x){toast(traduz(x))}}
+  else if(t.dataset.sdia){const d=t.dataset.sdia;try{const rs=(S.refs||[]).filter(r=>r.data===d);
+    if(t.value.startsWith('ref:')){for(const r of rs)await q(sb.from('reforcos').update({chefe:'ref:'+r.id===t.value}).eq('id',r.id));await q(sb.from('servico_dia').delete().eq('data',d));return await recarrega('Militar de reforço designado chefe de serviço.')}
+    if(rs.some(r=>r.chefe))for(const r of rs.filter(r=>r.chefe))await q(sb.from('reforcos').update({chefe:false}).eq('id',r.id));
+    if(t.value)await q(sb.from('servico_dia').upsert({data:d,chefe_id:t.value},{onConflict:'data'}));else await q(sb.from('servico_dia').delete().eq('data',d));await recarrega('Chefe do dia atualizado.')}catch(x){toast(traduz(x))}}
 });
 async function carregaP2(){
   const [ped,rem,afs,afe,sd,pl,pr,al,pm]=await Promise.all([
@@ -903,7 +940,7 @@ const ultChk=lid=>S.vchk.filter(c=>c.local_id===lid).sort((a,b)=>a.criado_em<b.c
 const baixos=()=>S.it.filter(i=>i.consumivel&&i.quantidade<(i.estoque_minimo||0)&&locDe(i.local_id)&&locDe(i.local_id).ativo);
 const alter=()=>S.it.filter(i=>!i.consumivel&&i.estado!=='Bom'&&!S.sol.some(x=>x.item_id===i.id&&x.status!=='atendida'));
 function chefeCanilDia(d){const c=canilDia(d),pres=c.exp.flatMap(t=>c.mem(t).filter(x=>!x.m).map(x=>mil(x.id)));const ch=pres.filter(m=>m.chefe_equipe).sort(cmp)[0];return (ch||pres.sort(cmp)[0]||{}).id}
-const souChefe=(d=hoje())=>previstos(d).chefe===S.me.id;
+const souChefe=(d=hoje())=>{const p=previstos(d);return p.chefe===S.me.id||p.sgi===S.me.id};
 const souChefeCanil=(d=hoje())=>chefeCanilDia(d)===S.me.id;
 const podeDesignar=(d,l)=>adm()||(d===hoje()&&(l&&l.tipo==='Canil'?souChefeCanil(d)||souChefe(d):souChefe(d)));
 const podeMover=()=>adm()||souChefe()||souChefeCanil();
@@ -1538,11 +1575,13 @@ function itTipo(iid){
 
 /* ---------- 7. editar o recebimento (chefe de serviço, auxiliar e comandante) ---------- */
 const podeEditRec=l=>adm()||(l&&l.tipo==='Canil'?souChefeCanil()||souChefe():souChefe());
+P2.vUlt=()=>{const a=window.__vant;if(!a)return;(window.__vits||[]).forEach((t,i)=>{const v=(a.alteracoes||{})[t],s=$('#vi'+i),o=$('#vo'+i);if(!s)return;s.value=v?'alt':'ok';o.value=v||'';o.style.display=v?'block':'none'});$('#vcb').value=a.combustivel||$('#vcb').value;$('#vop').value=a.situacao;const pl=$('#vpl');if(pl)pl.style.display=Object.keys(a.alteracoes||{}).length?'flex':'none';const pn=$('#vpn');if(pn)pn.checked=false;toast('Itens copiados do último checklist. Confira e atualize o hodômetro.')};
 function vtrChk(lid,cid){
   const l=locDe(lid),c=cid?S.vchk.find(x=>x.id===cid):null,ant=S.vchk.filter(x=>x.local_id===lid&&x.id!==cid).sort((a,b)=>a.criado_em<b.criado_em?1:-1)[0];
-  const its=CHK.concat(l.checklist_extra||[]),base=ant?ant.hodometro:(c?null:l.hodometro),alt0=(c&&c.alteracoes)||{};
+  const its=CHK.concat(l.checklist_extra||[]),base=ant?ant.hodometro:(c?null:l.hodometro),alt0=(c&&c.alteracoes)||{};window.__vant=ant;window.__vits=its;
   modal(`<h3>${c?'Corrigir condições':'Condições'} · ${esc(l.nome)}</h3><p class="meta">${fmt(hoje())} · ${esc(nm(S.me))}. ${c?`Registrado por ${esc(nmi(c.militar_id))}. Ajuste o que mudou e salve.`:'Confira cada ponto e registre a capacidade de emprego da viatura.'}</p>
   <div class="f2"><div class="f"><label for="vkm">Hodômetro (km)</label><input id="vkm" type="number" inputmode="numeric" min="0" value="${esc(c?c.hodometro:(base||''))}"></div><div class="f"><label for="vcb">Combustível</label><select id="vcb">${opts(['Reserva','1/4','1/2','3/4','Cheio'].map(x=>[x,x]),c?c.combustivel:'3/4')}</select></div></div>
+  ${ant?`<details class="card bx ult" style="margin:12px 0"><summary><h3>Último checklist · ${fmt(ant.data)} · ${esc(nmi(ant.militar_id))}</h3><span class="chip ${ant.situacao==='Operando'?'c-ok':'c-no'}">${esc(ant.situacao)}</span></summary><div class="bxc"><p class="meta">Hodômetro ${km(ant.hodometro)} km · combustível ${esc(ant.combustivel||'—')}${ant.editado_em?' · corrigido por '+esc(nmi(ant.editado_por)):''}</p>${Object.keys(ant.alteracoes||{}).length?`<ul class="ulist">${Object.entries(ant.alteracoes).map(([k,v])=>`<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('')}</ul>`:'<p class="meta">Sem alterações nos itens.</p>'}${ant.obs?`<p class="meta">Observações: ${esc(ant.obs)}</p>`:''}${c?'':'<button class="btn sm" data-act="vUlt">Partir do último checklist</button>'}</div></details>`:'<p class="meta">Nenhum checklist anterior desta viatura nos últimos 120 dias.</p>'}
   <button class="btn sm" data-act="vok">Tudo em ordem</button><div style="margin-top:10px">${its.map((t,i)=>{const a=alt0[t];return `<div class="ck"><span>${esc(t)}</span><select id="vi${i}" data-vi="${i}">${opts([['','—'],['ok','OK'],['alt','Alteração']],c?(a?'alt':'ok'):'')}</select><input id="vo${i}" placeholder="Qual a alteração?" value="${esc(a||'')}" style="display:${a?'block':'none'}"></div>`}).join('')}</div>
   <div class="f" style="margin-top:12px"><label for="vop">Capacidade de emprego</label><select id="vop">${opts(Object.keys(OPER).map(x=>[x,x]),c?c.situacao:'Operando')}</select></div><label class="opt" id="vpl" style="display:${Object.keys(alt0).length?'flex':'none'}"><input type="checkbox" id="vpn" ${c?'':'checked'}><span>Comunicar à Suprimentos (manutenção da frota)<br><span class="meta">Gera a solicitação em Carga › Suprimentos, com as alterações registradas.</span></span></label>
   <div class="f"><label for="vobs">Observações</label><textarea id="vobs" rows="2">${esc(c&&c.obs||'')}</textarea></div>${foot(c?'Salvar correção':'Registrar')}`,()=>salvando(async()=>{
@@ -1643,17 +1682,22 @@ function matH(l,its,aberto){
   if(g.length===1&&!g[0][0])return tab(its);
   return `<p class="meta" style="margin:4px 0">Toque em um box para ver os itens dele.</p>`+g.map(([b,L])=>`<details class="card bx" ${aberto?'open':''}><summary><h3>${esc(b||'Sem box')}</h3><span class="chip c-none">${L.length} ite${L.length>1?'ns':'m'}</span></summary><div class="bxc">${tab(L)}</div></details>`).join('');
 }
+const semAlt=s=>!s||/^\s*((sem|s\/)\s*(alt|nov|div|obs|pend|probl)\S*|s\/?a|nada\s+(consta|a\s+declarar|digno\s+de\s+nota)|nenhum[ao]?(\s+alteraç\S*)?|ok|tudo\s+(ok|certo|confere|em\s+ordem|conforme)|normal|operando|n\/?a|-+|\.+)\s*[.!]?\s*$/i.test(s);
+function ultConf(lid,cid){return S.conf.filter(x=>x.local_id===lid&&x.id!==cid).sort((a,b)=>(a.data+(a.criado_em||''))<(b.data+(b.criado_em||''))?1:-1)[0]}
+function ultConfH(u,its){if(!u)return '<p class="meta">Nenhuma conferência anterior registrada nos últimos 30 dias.</p>';const dv=u.divergencias||[];
+  return `<details class="card bx ult"><summary><h3>Última conferência · ${fmt(u.data)} · ${esc(nmi(u.militar_id))}</h3><span class="chip ${dv.length?'c-no':'c-ok'}">${dv.length?dv.length+' alteraç'+(dv.length>1?'ões':'ão'):'sem alteração'}</span></summary><div class="bxc">${dv.length?`<ul class="ulist">${dv.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="meta">Tudo conferiu.</p>'}${u.obs?`<p class="meta">Observações: ${esc(u.obs)}</p>`:''}${u.editado_em?`<p class="meta">Corrigida por ${esc(nmi(u.editado_por))} em ${fmt(u.editado_em.slice(0,10))}.</p>`:''}${its.length&&u.contagem?'<button class="btn sm" data-act="confUlt">Usar a contagem da última conferência</button>':''}</div></details>`}
+P2.confUlt=()=>{const u=window.__ult;if(!u||!u.contagem)return;Object.entries(u.contagem).forEach(([id,v])=>{const f=$('#c'+id);if(f)f.value=v});if(window.__contaBox)window.__contaBox();toast('Contagem anterior copiada. Confira e ajuste o que mudou.')};
 function conf(lid,cid){
-  const l=locDe(lid),its=itensDe(lid),c=cid?S.conf.find(x=>x.id===cid):null,cnt=(c&&c.contagem)||{},g=gruposBox(l,its),comBox=g.some(x=>x[0]);
+  const l=locDe(lid),its=itensDe(lid),c=cid?S.conf.find(x=>x.id===cid):null,cnt=(c&&c.contagem)||{},g=gruposBox(l,its),comBox=g.some(x=>x[0]),ult=ultConf(lid,cid);window.__ult=ult;
   const linha=(i,k)=>{const e=i.quantidade-empQ(i.id),v=cnt[i.id]!=null?cnt[i.id]:c&&!(c.divergencias||[]).some(d=>d.includes(i.nome+':'))?e:'';return `<div class="ci"><label for="c${i.id}">${esc(i.nome)}<span class="meta">carga: ${i.quantidade}${empQ(i.id)?` · ${empQ(i.id)} emprestado(s), esperar ${e}`:''}</span>${obsIt(i)}</label><input id="c${i.id}" type="number" inputmode="numeric" min="0" data-q="${e}" data-g="${k}" value="${esc(v)}"></div>`};
   const corpo=comBox?`<p class="meta" style="margin:0 0 4px">Toque em um box para abrir os itens dele.</p>`+g.map(([b,L],k)=>`<details class="card bx" name="cbx" data-bx="${k}"><summary><h3>${esc(b||'Sem box')}</h3><span class="chip c-none" id="cg${k}">0/${L.length}</span></summary><div class="bxc"><button class="btn sm" data-act="tudoBox" data-g="${k}" style="margin:0 0 8px">Tudo confere neste box</button>${L.map(i=>linha(i,k)).join('')}</div></details>`).join(''):its.map(i=>linha(i,0)).join('');
-  modal(`<h3>${c?'Corrigir conferência':'Conferência'} · ${esc(l.nome)}</h3><p class="meta">${fmt(hoje())} · ${esc(nm(S.me))}. ${c?`Conferido por ${esc(nmi(c.militar_id))}. Ajuste o que mudou e salve.`:comBox?'Confira box por box e informe a quantidade encontrada.':'Conte cada item e informe a quantidade encontrada.'}</p>${empAviso(lid)}${its.length?'<button class="btn sm" data-act="tudo">Tudo confere (todos os itens)</button>':''}<div style="margin-top:12px">${corpo||'<p class="meta">Este local ainda não tem itens cadastrados.</p>'}</div><div class="f"><label for="cobs">Alterações observadas</label><textarea id="cobs" rows="2" placeholder="Ex.: esguicho com vazamento">${esc(c&&c.obs||'')}</textarea></div>${foot(c?'Salvar correção':'Concluir conferência')}`,()=>salvando(async()=>{
+  modal(`<h3>${c?'Corrigir conferência':'Conferência'} · ${esc(l.nome)}</h3><p class="meta">${fmt(hoje())} · ${esc(nm(S.me))}. ${c?`Conferido por ${esc(nmi(c.militar_id))}. Ajuste o que mudou e salve.`:comBox?'Confira box por box e informe a quantidade encontrada.':'Conte cada item e informe a quantidade encontrada.'}</p>${empAviso(lid)}${its.length?'<button class="btn sm" data-act="tudo">Tudo confere (todos os itens)</button>':''}<div style="margin-top:12px">${ultConfH(ult,its)}</div><div style="margin-top:12px">${corpo||'<p class="meta">Este local não tem itens cadastrados: escreva abaixo só se encontrou alguma alteração.</p>'}</div><div class="f"><label for="cobs">Alterações observadas</label><textarea id="cobs" rows="2" placeholder="Deixe em branco se não houver. Ex.: esguicho com vazamento">${esc(c&&c.obs||'')}</textarea></div>${foot(c?'Salvar correção':'Concluir conferência')}`,()=>salvando(async()=>{
     const falta=its.filter(i=>val('c'+i.id)==='');if(falta.length&&comBox){const f=$('#c'+falta[0].id),dt=f&&f.closest('details');if(dt)dt.open=true}if(falta.length)return err(`${falta.length>1?'Faltam':'Falta'} ${falta.length} ite${falta.length>1?'ns':'m'} sem contagem${comBox?': '+[...new Set(falta.map(i=>i.compartimento||'Sem box'))].join(', '):''}.`);
     const contagem={};its.forEach(i=>contagem[i.id]=+val('c'+i.id));
-    const dv=its.filter(i=>+val('c'+i.id)!==i.quantidade-empQ(i.id)).map(i=>`${i.compartimento?i.compartimento+' · ':''}${i.nome}: esperado ${i.quantidade-empQ(i.id)}, contado ${val('c'+i.id)}`);if(val('cobs'))dv.push(val('cobs'));
+    const dv=its.filter(i=>+val('c'+i.id)!==i.quantidade-empQ(i.id)).map(i=>`${i.compartimento?i.compartimento+' · ':''}${i.nome}: esperado ${i.quantidade-empQ(i.id)}, contado ${val('c'+i.id)}`);if(!semAlt(val('cobs')))dv.push(val('cobs'));
     if(c){await q(sb.from('conferencias').update({divergencias:dv,obs:val('cobs')||null,contagem,editado_por:S.me.id,editado_em:new Date().toISOString()}).eq('id',c.id));await mov('Conferência corrigida',`${l.nome}: `+(dv.length?dv.join('; '):'sem alterações'),{local_id:lid})}
     else{await q(sb.from('conferencias').insert({data:hoje(),local_id:lid,militar_id:S.me.id,divergencias:dv,obs:val('cobs')||null,contagem}));await mov('Conferência',`${l.nome}: `+(dv.length?dv.join('; '):'sem alterações'),{local_id:lid})}
-    close();await recarrega(c?'Conferência corrigida.':dv.length?'Conferência registrada com alterações. Avise o chefe de serviço.':'Conferência registrada sem alterações.')}));
+    close();await recarrega(c?'Conferência corrigida.':dv.length?'Conferência registrada com alterações. Avise o chefe de serviço.':'Conferência registrada sem alterações.'+(val('cobs')?' A observação foi guardada, mas não conta como alteração.':''))}));
   const conta=()=>g.forEach((x,k)=>{const el=$('#cg'+k);if(!el)return;const ins=[...document.querySelectorAll(`#sheet [data-g="${k}"][data-q]`)],ok=ins.filter(i=>i.value!=='').length,dif=ins.some(i=>i.value!==''&&+i.value!==+i.dataset.q);el.textContent=ok+'/'+ins.length;el.className='chip '+(dif?'c-no':ok===ins.length?'c-ok':'c-none')});
   $('#sheet').oninput=conta;conta();window.__contaBox=conta;
   document.querySelectorAll('#sheet details.bx').forEach(dt=>dt.addEventListener('toggle',()=>{if(dt.open){document.querySelectorAll('#sheet details.bx').forEach(o=>{if(o!==dt)o.open=false});setTimeout(()=>dt.scrollIntoView({block:'start',behavior:'smooth'}),60)}}));
@@ -1944,6 +1988,7 @@ Object.assign(P2,{fichas:()=>fichas(),fichaV:d=>modal(`<h3>${esc(nmi(d.id))}</h3
 /* ---------- reforço de outros pelotões ---------- */
 S.refs=S.refs||[];
 LD.reforcos=async()=>{try{S.refs=await ld('reforcos',x=>x.gte('data',CORTE()))}catch(e){S.refs=[]}};
+const refChefe=d=>(S.refs||[]).find(r=>r.data===d&&r.chefe);
 const podeReforco=d=>adm()||(chefeHoje()&&d===hoje());
 function reforcoEd(d){
   if(!podeReforco(d))return toast('Só o comando, o auxiliar ou o chefe de serviço do dia lançam reforço.');
@@ -1953,14 +1998,14 @@ function reforcoEd(d){
     if(!val('rn'))return err('Informe o nome de guerra.');if(!val('ro'))return err('Informe o pelotão ou OBM de origem.');
     await q(sb.from('reforcos').insert({data:d,posto:val('rp'),nome:val('rn'),obm:val('ro'),obs:val('rob')||null}));close();await recarrega('Reforço lançado na escala.')}));
 }
-Object.assign(P2,{refEd:d=>reforcoEd(d.d),refDel:async d=>{if(!confirm('Retirar este reforço da escala do dia?'))return;try{await q(sb.from('reforcos').delete().eq('id',d.id));await recarrega('Reforço retirado.')}catch(e){toast(traduz(e))}}});
+Object.assign(P2,{refEd:d=>reforcoEd(d.d),refDel:async d=>{const r=(S.refs||[]).find(x=>x.id===d.id);if(r&&r.chefe&&!cmt())return toast('Este reforço está na chefia: só o comandante pode retirá-lo.');if(!confirm('Retirar este reforço da escala do dia?'))return;try{await q(sb.from('reforcos').delete().eq('id',d.id));await recarrega('Reforço retirado.')}catch(e){toast(traduz(e))}}});
 
 /* ---------- previsão de efetivo abaixo do mínimo (próximos dias) ---------- */
 function abaixoMin(n){const out=[];for(let i=0;i<=(n||(S.cfg.alerta_min_dias||5));i++){const d=addD(hoje(),i),p=previstos(d);if(p.pres.length<MIN())out.push({d,p})}return out}
 function alertaMinH(){
   if(!(adm()||ativos().some(m=>m.id===S.me.id&&m.ala_id)))return '';
   const L=abaixoMin().filter(x=>adm()||x.p.chefe===S.me.id||x.p.n===S.me.ala_id);if(!L.length)return '';
-  return `<div class="warn" style="margin:0 0 12px"><b>Efetivo abaixo do mínimo nos próximos ${S.cfg.alerta_min_dias||5} dias</b><br>${L.map(x=>`<a href="#" data-act="diaV" data-k="${x.d}">${fmtS(x.d)} ${dow(x.d).slice(0,3)} · ${x.p.n}ª Ala: ${x.p.pres.length}/${MIN()}</a>`).join(' · ')}</div>`;
+  return `<div class="amin" role="status"><b>Efetivo abaixo do mínimo nos próximos ${S.cfg.alerta_min_dias||5} dias</b><ul>${L.map(x=>`<li><a href="#" data-act="diaV" data-k="${x.d}">${fmtS(x.d)} · ${dow(x.d)} · ${x.p.n}ª Ala<span>${x.p.pres.length} de ${MIN()}</span></a></li>`).join('')}</ul></div>`;
 }
 
 /* ---------- e-mail único à Suprimentos ---------- */
@@ -2056,6 +2101,244 @@ async function relServ(ini,fim){
   return rows;
 }
 
+/* ===================== GrTE e Treinamento (Ofício CBMMG/6BBM nº 77/2026) ===================== */
+S.gg=[];S.gm=[];S.ge=[];S.ga=[];S.gt=S.gt||'grup';S.gf=S.gf||'';S.gy=S.gy||+hoje().slice(0,4);
+LD.grte_grupos=async()=>{try{S.gg=await ld('grte_grupos',x=>x.order('ordem'))}catch(e){S.gg=[]}};
+LD.grte_membros=async()=>{try{S.gm=await ld('grte_membros',x=>x)}catch(e){S.gm=[]}};
+LD.grte_eventos=async()=>{try{S.ge=await ld('grte_eventos',x=>x.gte('data',addD(hoje(),-800)).order('data'))}catch(e){S.ge=[]}};
+LD.grte_arquivos=async()=>{try{S.ga=await ld('grte_arquivos',x=>x.order('criado_em'))}catch(e){S.ga=[]}};
+
+const GT={treinamento:'Treinamento',reuniao:'Reunião',estudo:'Estudo',acionamento:'Acionamento'};
+const GMOD={treinamento:['TTS (treinamento no turno de serviço)','Treinamento externo (ordem de serviço)','Treinamento interno do GrTE','Instrução aberta ao 6º BBM'],
+  estudo:['Estudo de caso de ocorrência ou operação','Estratégias, técnicas e táticas','Construção de equipamentos, ferramentas ou laboratório','Levantamento de dados de risco (área do 5º COB)','Levantamento de necessidades logísticas','Artigo científico (CIPARD/ABM · Vigiles)'],
+  acionamento:['Área da sede da 1ª CiaOp (item 3.2)','Frações da 1ª CiaOp (item 3.3)','Demais frações do 6º BBM (item 3.4)','Outras unidades do 5º COB (item 3.5)','Determinação do EMBM/CG (item 3.6)']};
+const GST={previsto:'c-info','em andamento':'c-pend',realizado:'c-ok',cancelado:'c-none'};
+const GATR={coord:['Receber as demandas do comandante do PEMAD/PBRESC e desdobrá-las junto à equipe','Presidir as reuniões, fazendo constar em ata os assuntos abordados','Definir os assuntos dos treinamentos conforme o Plano Anual de Treinamento','Chefiar a equipe em campo nos acionamentos, instalar o SCO quando necessário e manter o comandante informado','Definir temas de estudo e incentivar a produção de material acadêmico','Manter o plano de chamada atualizado, ciente de férias, licenças e dispensas (item 2.5)'],
+  sec:['Providenciar a pauta das reuniões com 2 dias corridos de antecedência','Lavrar a ata e colher as assinaturas em até 1 dia corrido após a reunião','Manter o processo SEI do grupamento no biênio atribuído a si'],
+  memb:['Participar das reuniões marcadas pelo coordenador','Realizar as pesquisas e o desenvolvimento de técnicas definidos pelo grupamento','Atuar como instrutor nos treinamentos da área temática','Manter condições físicas e logísticas de pronto acionamento'],
+  apoio:['Assessorar o grupamento apoiado e compor a força de mobilização quando faltar membro efetivo (item 1.2.4)','Fica desobrigado das atribuições do GrTE apoiado']};
+const GFLUXO={
+  'Área da sede da 1ª CiaOp (item 3.2)':['Chefe de guarnição no local informa ao CIAD/COBOM a necessidade de atuação especializada','CIAD/COBOM informa ao CBU','CBU solicita o apoio do GrTE ao comandante do PEMAD/PBRESC','Comandante do PEMAD/PBRESC faz a triagem e define: GrTE ou equipe do dia','Comandante aciona o coordenador do GrTE e repassa as informações','Coordenador ativa o plano de chamada, prepara a logística e desloca','Sem SCO instalado, o coordenador ativa ou sugere ao mais antigo no local','Emprego tático conforme POP, ITO, manuais e normas'],
+  'Frações da 1ª CiaOp (item 3.3)':['Chefe de guarnição informa ao comandante da fração','Comandante do pelotão destacado solicita o GrTE ao comandante da 1ª CiaOp','Comandante da 1ª CiaOp repassa ao comandante do PEMAD/PBRESC para triagem e assessoramento','Comandante do PEMAD/PBRESC faz a triagem e assessora (a 1ª CiaOp pode decidir diferente, com fundamento)','Comandante aciona o coordenador do GrTE','Coordenador ativa o plano de chamada, prepara a logística e desloca','Sem SCO instalado, o coordenador ativa ou sugere ao mais antigo no local','Emprego tático conforme POP, ITO, manuais e normas'],
+  'Demais frações do 6º BBM (item 3.4)':['Chefe de guarnição informa ao comandante da fração','Comandante do pelotão destacado solicita o GrTE ao comandante do PEMAD/PBRESC','Comandante do PEMAD/PBRESC faz a triagem e dá conhecimento à 1ª CiaOp (que pode decidir diferente, com fundamento)','Comandante aciona o coordenador do GrTE','Coordenador ativa o plano de chamada, prepara a logística e desloca','Sem SCO instalado, o coordenador ativa ou sugere ao mais antigo no local','Emprego tático conforme POP, ITO, manuais e normas'],
+  'Outras unidades do 5º COB (item 3.5)':['Chefe de guarnição informa ao comandante da fração','Pedido sobe pela cadeia de comando até a Divisão Operacional do 5º COB','5º COB repassa ao comandante do PEMAD/PBRESC para triagem e assessoramento','Comandante do PEMAD/PBRESC faz a triagem e dá conhecimento à 1ª CiaOp e ao 5º COB (que pode decidir diferente)','Comandante aciona o coordenador do GrTE','Coordenador ativa o plano de chamada, prepara a logística e desloca','Sem SCO instalado, o coordenador ativa ou sugere ao mais antigo no local','Emprego tático conforme POP, ITO, manuais e normas'],
+  'Determinação do EMBM/CG (item 3.6)':['Demanda chega ao PEMAD/PBRESC pela cadeia de comando','Comandantes do PEMAD/PBRESC e da 1ª CiaOp avaliam competências e qualificações','Definem o GrTE completo ou parte dele e assessoram o 6º BBM e o 5º COB sobre a equipe a enviar']};
+
+const gDe=id=>S.gg.find(g=>g.id===id);
+const gAtivos=()=>S.gg.filter(g=>g.ativo!==false);
+const gInt=(gid,papel)=>S.gm.filter(x=>x.grupo_id===gid&&(!papel||x.papel===papel)).map(x=>S.ef.find(m=>m.id===x.militar_id)).filter(m=>m&&m.ativo).sort(cmp);
+const gCoord=g=>g.coord_id||((gInt(g.id,'membro')[0]||{}).id)||null;
+const gSec=g=>{const L=gInt(g.id,'membro');return g.sec_id||(L.length>1?L[L.length-1].id:null)};
+const gGestor=gid=>adm()||(!!gid&&!!gDe(gid)&&[gCoord(gDe(gid)),gSec(gDe(gid))].includes(S.me.id));
+const gPodeAlgum=()=>adm()||gAtivos().some(g=>gGestor(g.id));
+const gIndisp=(id,d)=>{const m=motivo(id,d);return m&&!/^Folga/.test(m)?m:null};
+const gServ=(id,d)=>previstos(d).pres.some(p=>p.id===id);
+const gSig=gid=>gid?(gDe(gid)||{}).sigla||'GrTE':'Todo o pelotão';
+const gMeus=()=>S.gm.filter(x=>x.militar_id===S.me.id);
+const gEvPode=e=>adm()||(e.grupo_id&&gGestor(e.grupo_id))||e.criado_por===S.me.id;
+const gNomes=ids=>(ids||[]).map(nmi).join(', ');
+
+function gStatusH(id,d){const i=gIndisp(id,d);if(i)return `<span class="chip c-no">${esc(i)}</span>`;return gServ(id,d)?'<span class="chip c-pend">de serviço</span>':'<span class="chip c-ok">disponível</span>'}
+
+telas.grte=function(){
+  const c=S.cfg||{},meus=gMeus();
+  return `<h1>GrTE e Treinamento</h1><p class="sub">Grupamentos Táticos Especializados · biênio ${esc(c.grte_bienio||'2026/2027')} · Ofício nº 77/2026${c.grte_processo?' · SEI '+esc(c.grte_processo):''}</p>
+  ${meus.length?`<p class="meta" style="margin-top:8px">Você é ${meus.map(x=>`${x.papel==='apoiador'?'apoiador':'membro'} do <b>${esc(gSig(x.grupo_id))}</b>`).join(' e ')}.</p>`:''}
+  <div class="seg">${[['grup','Grupamentos'],['trein','Treinamentos'],['reun','Reuniões e estudos'],['acio','Acionamento']].map(([k,t])=>`<button class="${S.gt===k?'on':''}" data-act="gTab" data-k="${k}">${t}</button>`).join('')}</div>
+  ${S.gt==='trein'?gTreinH():S.gt==='reun'?gReunH():S.gt==='acio'?gAcioH():gGrupH()}`;
+};
+
+function gGrupH(){
+  const d=hoje(),sem=ativos().filter(m=>!S.gm.some(x=>x.militar_id===m.id&&x.papel==='membro')).sort(cmp);
+  return `${cmt()?`<div class="acts" style="margin:0 0 12px"><button class="btn pri" data-act="gDist">Distribuir militares</button><button class="btn" data-act="gEd">Novo grupamento</button><button class="btn" data-act="gBien">Biênio e processo SEI</button></div>`:''}
+  ${sem.length?`<div class="warn"><b>${sem.length} militar${sem.length>1?'es':''} sem GrTE</b> · todos devem participar de um grupamento (item 1.2.1): ${sem.map(m=>esc(nm(m))).join(', ')}</div>`:''}
+  <div class="grid">${gAtivos().map(g=>{const M=gInt(g.id,'membro'),A=gInt(g.id,'apoiador'),co=gCoord(g),se=gSec(g),ind=M.filter(m=>gIndisp(m.id,d)).length;
+    return `<div class="card"><div class="row"><div><h3>${esc(g.sigla)}</h3><div class="meta">${esc(g.nome)}</div></div><span class="chip ${M.length>=g.efetivo_previsto?'c-ok':'c-no'}">${M.length}/${g.efetivo_previsto}</span></div>
+    <p class="meta" style="margin:8px 0 4px">Coordenador: <b>${co?esc(nmi(co)):'—'}</b>${g.coord_id?'':' (automático)'} · Secretário: <b>${se?esc(nmi(se)):'—'}</b>${g.sec_id?'':' (automático)'}</p>
+    <ul class="ulist" style="list-style:none;padding:0">${M.map(m=>`<li class="rowx" style="justify-content:space-between;gap:8px"><span>${esc(nm(m))}</span>${gStatusH(m.id,d)}</li>`).join('')||'<li class="meta">Sem integrantes.</li>'}</ul>
+    ${A.length?`<p class="meta">Apoiadores: ${A.map(m=>esc(nm(m))).join(', ')}</p>`:''}${ind?`<p class="meta" style="color:var(--red)">${ind} indisponível(is) hoje</p>`:''}
+    <div class="acts"><button class="btn sm pri" data-act="gV" data-id="${g.id}">Abrir</button>${cmt()?`<button class="btn sm" data-act="gEd" data-id="${g.id}">Editar</button>`:''}</div></div>`}).join('')||'<p class="meta">Nenhum grupamento cadastrado. Rode o SQL 28 no Supabase.</p>'}</div>
+  ${S.gg.some(g=>g.ativo===false)?`<p class="meta" style="margin-top:12px">Desativados: ${S.gg.filter(g=>g.ativo===false).map(g=>`<button class="lnk" data-act="gEd" data-id="${g.id}">${esc(g.sigla)}</button>`).join(', ')}</p>`:''}`;
+}
+
+/* ---------- detalhe do grupamento: atribuições, plano de chamada, agenda e arquivos ---------- */
+function gV(gid,d){
+  const g=gDe(gid);if(!g)return;d=d||hoje();const M=gInt(gid,'membro'),A=gInt(gid,'apoiador'),co=gCoord(g),se=gSec(g);
+  const ordem=[co,...M.map(m=>m.id).filter(x=>x!==co),...A.map(m=>m.id)].filter(Boolean);
+  const disp=ordem.filter(id=>!gIndisp(id,d)).length,ev=S.ge.filter(e=>e.grupo_id===gid&&e.data>=hoje()&&e.status!=='cancelado').slice(0,6),arq=S.ga.filter(a=>a.grupo_id===gid&&!a.evento_id);
+  modal(`<h3>${esc(g.sigla)} · ${esc(g.nome)}</h3><p class="meta">Efetivo ${M.length}/${g.efetivo_previsto}${A.length?' · '+A.length+' apoiador(es)':''}${g.processo_sei?' · SEI '+esc(g.processo_sei):''}</p>
+  <h3 class="gh">Plano de chamada</h3><div class="f" style="max-width:220px"><label for="gpd">Disponibilidade em</label><input type="date" id="gpd" value="${d}"></div>
+  <p class="meta">${disp} de ${ordem.length} disponível(is). Ordem de chamada: coordenador, membros por antiguidade, depois apoiadores. Contatos: e-mail institucional cadastrado no SGI.</p>
+  <table class="stack"><thead><tr><th>#</th><th>Militar</th><th>Função</th><th>Situação</th></tr></thead><tbody>${ordem.map((id,i)=>{const m=S.ef.find(x=>x.id===id)||{};return `<tr><td data-l="#">${i+1}</td><td data-l="Militar"><b>${esc(nmi(id))}</b>${m.email?`<div class="meta">${esc(m.email)}</div>`:''}</td><td data-l="Função">${id===co?'Coordenador':id===se?'Secretário':A.some(a=>a.id===id)?'Apoiador':'Membro'}</td><td data-l="Situação">${gStatusH(id,d)}</td></tr>`}).join('')||'<tr><td colspan="4">Sem integrantes.</td></tr>'}</tbody></table>
+  <h3 class="gh">Atribuições</h3>${g.atribuicoes?`<p class="meta" style="margin:0 0 4px"><b>Do grupamento</b></p><ul class="ulist">${g.atribuicoes.split('\n').filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+  <details class="card bx"><summary><h3>Coordenador, secretário, membros e apoiadores (item 1.6)</h3></summary><div class="bxc">${[['coord','Coordenador'],['sec','Secretário'],['memb','Membros'],['apoio','Apoiadores']].map(([k,t])=>`<p class="meta" style="margin:8px 0 2px"><b>${t}</b></p><ul class="ulist">${GATR[k].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join('')}</div></details>
+  <h3 class="gh">Próximas atividades</h3>${ev.map(e=>gEvCard(e)).join('')||'<p class="meta">Nada agendado.</p>'}
+  <h3 class="gh">Arquivos do grupamento</h3>${gArqH(arq)}
+  <div class="err" id="err"></div><div class="acts ft"><button class="btn" data-act="close">Fechar</button><button class="btn" data-act="gArq" data-g="${gid}">Anexar arquivo ou link</button>${gGestor(gid)?`<button class="btn" data-act="gEv" data-t="reuniao" data-g="${gid}">Agendar reunião</button><button class="btn pri" data-act="gEv" data-t="treinamento" data-g="${gid}">Agendar treinamento</button>`:''}</div>`,null);
+  $('#gpd').onchange=e=>gV(gid,e.target.value||hoje());
+}
+
+/* ---------- editar grupamento (comandante) ---------- */
+function gEd(gid){
+  if(!cmt())return;const g=gid?gDe(gid):{efetivo_previsto:4,ativo:true,ordem:S.gg.length+1},M=gid?gInt(gid,'membro'):[];
+  const sel=(id,v,auto)=>`<select id="${id}"><option value="">Automático (${auto})</option>${opts(M.map(m=>[m.id,nm(m)]),v||'')}</select>`;
+  modal(`<h3>${gid?'Editar '+esc(g.sigla):'Novo grupamento'}</h3>
+  <div class="f2"><div class="f"><label for="gs">Sigla</label><input id="gs" value="${esc(g.sigla||'')}" placeholder="Ex.: MAut"></div><div class="f"><label for="ge">Efetivo previsto</label><input id="ge" type="number" min="1" inputmode="numeric" value="${g.efetivo_previsto||4}"></div></div>
+  <div class="f"><label for="gn">Nome</label><input id="gn" value="${esc(g.nome||'')}"></div>
+  ${gid?`<div class="f2"><div class="f"><label for="gco">Coordenador</label>${sel('gco',g.coord_id,'mais antigo')}</div><div class="f"><label for="gse">Secretário</label>${sel('gse',g.sec_id,'mais moderno')}</div></div>`:''}
+  <div class="f"><label for="ga">Atribuições específicas do grupamento (uma por linha)</label><textarea id="ga" rows="5">${esc(g.atribuicoes||'')}</textarea></div>
+  <div class="f2"><div class="f"><label for="gp">Processo SEI do grupamento</label><input id="gp" value="${esc(g.processo_sei||'')}"></div><div class="f"><label for="go">Ordem na lista</label><input id="go" type="number" inputmode="numeric" value="${g.ordem||0}"></div></div>
+  ${gid?`<label class="opt"><input type="checkbox" id="gat" ${g.ativo!==false?'checked':''}><span>Grupamento ativo neste biênio<br><span class="meta">Desativado, sai da lista mas mantém o histórico (item 1.4).</span></span></label>`:''}${foot(gid?'Salvar':'Criar grupamento')}`,()=>salvando(async()=>{
+    if(!val('gs')||!val('gn'))return err('Informe sigla e nome.');if(!(+val('ge')>0))return err('Informe o efetivo previsto.');
+    const row={sigla:val('gs'),nome:val('gn'),efetivo_previsto:+val('ge'),atribuicoes:val('ga')||null,processo_sei:val('gp')||null,ordem:+val('go')||0};
+    if(gid){Object.assign(row,{coord_id:val('gco')||null,sec_id:val('gse')||null,ativo:$('#gat').checked});await q(sb.from('grte_grupos').update(row).eq('id',gid))}
+    else await q(sb.from('grte_grupos').insert(row));
+    close();await recarrega(gid?'Grupamento atualizado.':'Grupamento criado.')}));
+}
+function gBien(){
+  if(!cmt())return;const c=S.cfg||{};
+  modal(`<h3>Biênio dos GrTE</h3><p class="meta">Em dezembro do último ano do biênio, consulte a tropa e redistribua os militares (item 1.2.3).</p><div class="f2"><div class="f"><label for="gbb">Biênio</label><input id="gbb" value="${esc(c.grte_bienio||'')}" placeholder="2028/2029"></div><div class="f"><label for="gbp">Processo SEI geral</label><input id="gbp" value="${esc(c.grte_processo||'')}"></div></div>${foot()}`,()=>salvando(async()=>{
+    await q(sb.from('config').update({grte_bienio:val('gbb')||null,grte_processo:val('gbp')||null}).eq('id',1));close();await recarrega('Biênio atualizado.')}));
+}
+
+/* ---------- distribuir militares: um GrTE efetivo e quantos apoios quiser ---------- */
+function gDist(){
+  if(!cmt())return;const G=gAtivos();
+  const ef=id=>(S.gm.find(x=>x.militar_id===id&&x.papel==='membro')||{}).grupo_id||'';
+  const ap=(id,gid)=>S.gm.some(x=>x.militar_id===id&&x.grupo_id===gid&&x.papel==='apoiador');
+  modal(`<h3>Distribuir militares nos GrTE</h3><p class="meta">Considere qualificação, aptidão, disponibilidade de efetivo e interesse (item 1.2.2). Cada militar é membro efetivo de um grupamento e pode apoiar outros.</p>
+  <p class="meta" id="gdc"></p>
+  ${ativos().slice().sort(cmp).map(m=>`<div class="card" style="padding:10px 12px;margin:8px 0"><div class="f2" style="align-items:end"><div><b>${esc(nm(m))}</b><div class="meta">${m.ala_id?m.ala_id+'ª Ala':m.canil_equipe?'Canil · equipe '+m.canil_equipe:'Administrativo'}${S.ficha&&S.ficha[m.id]&&(S.ficha[m.id].cursos||[]).length?' · '+esc(S.ficha[m.id].cursos.slice(0,3).join(', ')):''}</div></div><div class="f" style="margin:0"><label for="gd_${m.id}">Membro efetivo de</label><select id="gd_${m.id}" data-gd="${m.id}"><option value="">—</option>${opts(G.map(g=>[g.id,g.sigla]),ef(m.id))}</select></div></div>
+  <div class="meta" style="margin-top:6px">Apoia: ${G.map(g=>`<label style="display:inline-flex;gap:4px;align-items:center;margin-right:10px;min-height:32px"><input type="checkbox" data-ga="${m.id}|${g.id}" ${ap(m.id,g.id)?'checked':''}>${esc(g.sigla)}</label>`).join('')}</div></div>`).join('')}${foot('Salvar distribuição')}`,()=>salvando(async()=>{
+    const want=[];ativos().forEach(m=>{const v=val('gd_'+m.id);if(v)want.push({grupo_id:v,militar_id:m.id,papel:'membro'})});
+    document.querySelectorAll('#sheet [data-ga]:checked').forEach(c=>{const [mid,gid]=c.dataset.ga.split('|');if(!want.some(w=>w.militar_id===mid&&w.grupo_id===gid))want.push({grupo_id:gid,militar_id:mid,papel:'apoiador'})});
+    const key=x=>x.grupo_id+'|'+x.militar_id,W=new Map(want.map(w=>[key(w),w])),cur=S.gm.filter(x=>ativos().some(m=>m.id===x.militar_id));
+    const del=cur.filter(x=>!W.has(key(x))),upd=cur.filter(x=>W.has(key(x))&&W.get(key(x)).papel!==x.papel),ins=want.filter(w=>!cur.some(x=>key(x)===key(w)));
+    for(const x of del)await q(sb.from('grte_membros').delete().eq('id',x.id));
+    for(const x of upd)await q(sb.from('grte_membros').update({papel:W.get(key(x)).papel}).eq('id',x.id));
+    if(ins.length)await q(sb.from('grte_membros').insert(ins));
+    close();await recarrega(del.length+upd.length+ins.length?'Distribuição salva. Formalize a mudança no processo SEI (item 4.3.2).':'Nada mudou.')}));
+  const conta=()=>{const n={};document.querySelectorAll('#sheet [data-gd]').forEach(s=>{if(s.value)n[s.value]=(n[s.value]||0)+1});$('#gdc').innerHTML=G.map(g=>`<b>${esc(g.sigla)}</b> ${n[g.id]||0}/${g.efetivo_previsto}`).join(' · ')};
+  $('#sheet').onchange=conta;conta();
+}
+
+/* ---------- treinamentos, reuniões, estudos e acionamentos ---------- */
+function gEvCard(e){
+  const pr=(e.presentes||[]).length,arq=S.ga.filter(a=>a.evento_id===e.id).length;
+  return `<div class="card click" data-act="gEvV" data-id="${e.id}" style="margin:8px 0;cursor:pointer"><div class="row"><div><div class="meta">${fmt(e.data)} ${dow(e.data).slice(0,3)}${e.hora?' · '+esc(e.hora):''}${e.data_fim&&e.data_fim!==e.data?' a '+fmt(e.data_fim):''} · ${esc(gSig(e.grupo_id))}</div><h3>${esc(e.titulo)}</h3><div class="meta">${esc(GT[e.tipo])}${e.modalidade?' · '+esc(e.modalidade):''}${e.carga_h?' · '+e.carga_h+' h':''}${(e.instrutores||[]).length?' · '+(e.tipo==='treinamento'?'instrutor(es): ':'responsável(is): ')+esc(gNomes(e.instrutores)):''}${e.local?' · '+esc(e.local):''}</div>${pr||arq?`<div class="meta">${pr?pr+' presente(s)':''}${pr&&arq?' · ':''}${arq?arq+' arquivo(s)':''}</div>`:''}</div><span class="chip ${GST[e.status]||'c-none'}">${esc(e.status)}</span></div></div>`;
+}
+function gFiltH(){return `<div class="f2" style="margin-bottom:8px"><div class="f" style="margin:0"><label for="gfy">Ano</label><select id="gfy" data-gfy="1">${opts([S.gy-1,S.gy,S.gy+1].map(y=>[y,y]).concat([[+hoje().slice(0,4),+hoje().slice(0,4)]]).filter((x,i,a)=>a.findIndex(y=>y[0]===x[0])===i).sort((a,b)=>a[0]-b[0]),S.gy)}</select></div><div class="f" style="margin:0"><label for="gfg">Grupamento</label><select id="gfg" data-gfg="1"><option value="">Todos</option><option value="geral" ${S.gf==='geral'?'selected':''}>Todo o pelotão</option>${opts(S.gg.map(g=>[g.id,g.sigla]),S.gf)}</select></div></div>`}
+const gFiltra=tipos=>S.ge.filter(e=>tipos.includes(e.tipo)&&e.data.slice(0,4)===String(S.gy)&&(!S.gf||(S.gf==='geral'?!e.grupo_id:e.grupo_id===S.gf)));
+const gPorMes=L=>{const M={};L.forEach(e=>(M[e.data.slice(0,7)]=M[e.data.slice(0,7)]||[]).push(e));return Object.entries(M).map(([k,v])=>`<h3 class="gh">${MESN[+k.slice(5)-1].replace(/^./,c=>c.toUpperCase())} de ${k.slice(0,4)}</h3>${v.map(gEvCard).join('')}`).join('')};
+function gTreinH(){
+  const L=gFiltra(['treinamento']),re=L.filter(e=>e.status==='realizado'),h=re.reduce((a,e)=>a+(+e.carga_h||0),0),eu=re.filter(e=>(e.presentes||[]).includes(S.me.id)).reduce((a,e)=>a+(+e.carga_h||0),0);
+  return `<p class="meta" style="margin:0 0 10px">Plano Anual de Treinamento: os GrTE conduzem as instruções da sua área (item 2.1). TTS deve nivelar toda a tropa; treinamento externo, os instruendos.</p>
+  <div class="kpis" style="margin:0 0 12px"><div class="kpi"><b>${L.filter(e=>e.status==='previsto').length}</b><span>previstos</span></div><div class="kpi"><b>${re.length}</b><span>realizados</span></div><div class="kpi"><b>${String(h).replace('.',',')}</b><span>horas realizadas</span></div><div class="kpi"><b>${String(eu).replace('.',',')}</b><span>suas horas no ano</span></div></div>
+  ${gFiltH()}<div class="acts" style="margin:0 0 8px">${gPodeAlgum()?'<button class="btn pri" data-act="gEv" data-t="treinamento">Agendar treinamento</button>':''}${adm()?'<button class="btn" data-act="gHoras">Horas por militar</button>':''}</div>
+  ${gPorMes(L)||'<p class="meta">Nenhum treinamento neste filtro.</p>'}`;
+}
+function gReunH(){
+  const L=gFiltra(['reuniao','estudo']);
+  return `<p class="meta" style="margin:0 0 10px">Reuniões com pauta (2 dias antes) e ata (até 1 dia depois); estudos que assessoram o comando e podem virar artigo (item 2.2).</p>${gFiltH()}
+  <div class="acts" style="margin:0 0 8px">${gPodeAlgum()?'<button class="btn pri" data-act="gEv" data-t="reuniao">Agendar reunião</button><button class="btn" data-act="gEv" data-t="estudo">Registrar estudo</button>':''}</div>
+  ${gPorMes(L)||'<p class="meta">Nada neste filtro.</p>'}`;
+}
+function gAcioH(){
+  const k=S.gfx||GMOD.acionamento[0],L=S.ge.filter(e=>e.tipo==='acionamento').slice().reverse().slice(0,30);
+  return `<p class="meta" style="margin:0 0 10px">O acionamento tático dos GrTE é de competência exclusiva do comandante do PEMAD/PBRESC (item 3.1). O BResC segue a ITO nº 03/2020.</p>
+  <div class="f" style="max-width:420px"><label for="gfx">Fluxo de acionamento</label><select id="gfx" data-gfx="1">${opts(GMOD.acionamento.map(x=>[x,x]),k)}</select></div>
+  <ol class="ulist card" style="padding:14px 14px 14px 34px">${GFLUXO[k].map(x=>`<li style="margin:6px 0">${esc(x)}</li>`).join('')}</ol>
+  <h2>Plano de chamada por grupamento</h2><div class="grid">${gAtivos().map(g=>{const ids=[...gInt(g.id,'membro'),...gInt(g.id,'apoiador')].map(m=>m.id),dsp=ids.filter(id=>!gIndisp(id,hoje())).length;return `<button class="card click" data-act="gV" data-id="${g.id}" style="text-align:left;cursor:pointer;font:inherit;color:inherit"><h3>${esc(g.sigla)}</h3><div class="meta">${dsp} de ${ids.length} disponível(is) hoje · coord. ${esc(gCoord(g)?nmi(gCoord(g)):'—')}</div></button>`}).join('')}</div>
+  <h2>Acionamentos registrados</h2>${adm()?'<div class="acts" style="margin:0 0 8px"><button class="btn pri" data-act="gEv" data-t="acionamento">Registrar acionamento</button></div>':''}${L.map(gEvCard).join('')||'<p class="meta">Nenhum acionamento registrado.</p>'}`;
+}
+
+function gEv(tipo,id,gid){
+  const e=id?S.ge.find(x=>x.id===id):{tipo,grupo_id:gid||(S.gf&&S.gf!=='geral'?S.gf:'')||'',data:hoje(),status:tipo==='estudo'?'em andamento':tipo==='acionamento'?'realizado':'previsto',instrutores:[],presentes:[]};
+  tipo=e.tipo;if(id&&!gEvPode(e))return toast('Só o comando, o coordenador ou o secretário do grupamento alteram.');
+  const G=gAtivos().filter(g=>gGestor(g.id)||(id&&g.id===e.grupo_id));
+  if(!G.length&&!adm())return toast('Só o comando, os coordenadores e os secretários dos GrTE agendam atividades.');
+  const L=ativos().slice().sort(cmp),lbl={treinamento:['Objetivo e conteúdo','Relatório da instrução (o que foi feito, resultados, pendências)','Instrutor(es)'],reuniao:['Pauta','Ata (assuntos tratados e deliberações)','Responsável(is)'],estudo:['Escopo e método','Resultado e conclusões','Responsável(is)'],acionamento:['Situação (ocorrência, REDS, quem demandou)','Emprego e resultado','Coordenou em campo']}[tipo];
+  const ck=(pref,ids,marca)=>`<div class="ckl" style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px">${L.map(m=>`<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" data-${pref}="${m.id}" ${(ids||[]).includes(m.id)||(marca&&marca(m))?'checked':''}>${esc(nm(m))}${S.gm.some(x=>x.militar_id===m.id&&x.grupo_id===e.grupo_id)?' <span class="meta">· '+esc(gSig(e.grupo_id))+'</span>':''}</label>`).join('')}</div>`;
+  const real=e.status==='realizado'||tipo==='acionamento';
+  modal(`<h3>${id?'Editar':tipo==='acionamento'?'Registrar':'Agendar'} ${GT[tipo].toLowerCase()}</h3>
+  <div class="f"><label for="eg">Grupamento</label><select id="eg">${adm()?`<option value="">Todo o pelotão</option>`:''}${opts(G.map(g=>[g.id,g.sigla+' · '+g.nome]),e.grupo_id||'')}</select></div>
+  <div class="f"><label for="et">${tipo==='acionamento'?'Ocorrência':'Título'}</label><input id="et" value="${esc(e.titulo||'')}" placeholder="${tipo==='treinamento'?'Ex.: Busca em estrutura colapsada – marcação INSARAG':tipo==='reuniao'?'Ex.: Reunião mensal do GrTE':tipo==='estudo'?'Ex.: Estatística de incêndios florestais 2026':'Ex.: Desabamento na rua X'}"></div>
+  ${GMOD[tipo]?`<div class="f"><label for="em">${tipo==='acionamento'?'Origem e fluxo':tipo==='estudo'?'Tipo de estudo (item 2.2.1.1)':'Modalidade'}</label><select id="em">${opts(GMOD[tipo].map(x=>[x,x]),e.modalidade||GMOD[tipo][0])}</select></div>`:''}
+  <div class="f2"><div class="f"><label for="ed">${tipo==='estudo'?'Início':'Data'}</label><input id="ed" type="date" value="${e.data||hoje()}"></div><div class="f"><label for="${tipo==='estudo'||tipo==='treinamento'?'edf':'eh'}">${tipo==='estudo'?'Prazo / conclusão':tipo==='treinamento'?'Até (se mais de um dia)':'Horário'}</label>${tipo==='estudo'||tipo==='treinamento'?`<input id="edf" type="date" value="${e.data_fim||''}">`:`<input id="eh" value="${esc(e.hora||'')}" placeholder="Ex.: 14h">`}</div></div>
+  ${tipo==='treinamento'?`<div class="f2"><div class="f"><label for="eh">Horário</label><input id="eh" value="${esc(e.hora||'')}" placeholder="Ex.: 8h às 12h"></div><div class="f"><label for="ec">Carga horária (h)</label><input id="ec" type="number" step="0.5" min="0" inputmode="decimal" value="${e.carga_h||''}"></div></div>`:''}
+  ${tipo!=='estudo'?`<div class="f"><label for="el">Local</label><input id="el" value="${esc(e.local||'')}"></div>`:''}
+  <div class="f"><label for="eds">${lbl[0]}</label><textarea id="eds" rows="3">${esc(e.descricao||'')}</textarea></div>
+  <div class="f"><label>${lbl[2]}</label>${ck('ei',e.instrutores)}</div>
+  <div class="f"><label for="es">Situação</label><select id="es">${opts(['previsto','em andamento','realizado','cancelado'].map(x=>[x,x]),e.status)}</select></div>
+  <div id="ereal" style="display:${real?'block':'none'}">
+    <div class="f"><label for="er">${lbl[1]}</label><textarea id="er" rows="4">${esc(e.resultado||'')}</textarea></div>
+    ${tipo==='reuniao'||tipo==='estudo'?`<div class="f"><label for="een">Encaminhamentos</label><textarea id="een" rows="2">${esc(e.encaminhamentos||'')}</textarea></div>`:''}
+    <div class="f"><label>${tipo==='acionamento'?'Militares mobilizados':'Presentes'}</label>${ck('ep',e.presentes,!id&&tipo!=='treinamento'?m=>S.gm.some(x=>x.militar_id===m.id&&x.grupo_id===e.grupo_id&&x.papel==='membro'):null)}</div>
+    <div class="f"><label for="ex">Participantes de outras frações (opcional)</label><input id="ex" value="${esc(e.externos||'')}" placeholder="Ex.: 3 militares do 2º Pel"></div>
+  </div>
+  <div class="f"><label for="esei">Documento ou processo SEI (opcional)</label><input id="esei" value="${esc(e.sei||'')}"></div>
+  ${foot(id?'Salvar':tipo==='acionamento'?'Registrar':'Agendar')}`,()=>salvando(async()=>{
+    if(!val('et'))return err('Informe o título.');if(!val('ed'))return err('Informe a data.');
+    const g=val('eg')||null;if(!adm()&&!gGestor(g))return err('Escolha um grupamento que você coordena ou secretaria.');
+    const pick=p=>[...document.querySelectorAll(`#sheet [data-${p}]:checked`)].map(c=>c.getAttribute('data-'+p));
+    const st=val('es'),row={grupo_id:g,tipo,titulo:val('et'),modalidade:$('#em')?val('em'):null,data:val('ed'),data_fim:$('#edf')?val('edf')||null:null,hora:$('#eh')?val('eh')||null:null,local:$('#el')?val('el')||null:null,carga_h:$('#ec')&&val('ec')!==''?+val('ec'):null,descricao:val('eds')||null,instrutores:pick('ei'),status:st,sei:val('esei')||null};
+    if(st==='realizado'||tipo==='acionamento')Object.assign(row,{resultado:val('er')||null,encaminhamentos:$('#een')?val('een')||null:null,presentes:pick('ep'),externos:val('ex')||null});
+    if(tipo==='treinamento'&&st==='realizado'&&!(row.carga_h>0))return err('Informe a carga horária para contar as horas de treinamento.');
+    if(row.data_fim&&row.data_fim<row.data)return err('A data final não pode ser antes da inicial.');
+    if(id)await q(sb.from('grte_eventos').update({...row,editado_em:new Date().toISOString()}).eq('id',id));else await q(sb.from('grte_eventos').insert(row));
+    close();await recarrega(id?'Atualizado.':tipo==='acionamento'?'Acionamento registrado.':'Agendado. Os integrantes do grupamento foram avisados.')}));
+  $('#es').onchange=()=>{$('#ereal').style.display=val('es')==='realizado'||tipo==='acionamento'?'block':'none'};
+}
+function gEvV(id){
+  const e=S.ge.find(x=>x.id===id);if(!e)return;const arq=S.ga.filter(a=>a.evento_id===id),pode=gEvPode(e);
+  const lin=(t,v)=>v?`<p style="margin:6px 0"><b>${t}:</b> ${v}</p>`:'';
+  modal(`<div class="meta">${esc(GT[e.tipo])} · ${esc(gSig(e.grupo_id))}</div><h3>${esc(e.titulo)}</h3><p class="meta">${fmt(e.data)} ${dow(e.data)}${e.hora?' · '+esc(e.hora):''}${e.data_fim&&e.data_fim!==e.data?' até '+fmt(e.data_fim):''}${e.local?' · '+esc(e.local):''} · <span class="chip ${GST[e.status]||'c-none'}">${esc(e.status)}</span></p>
+  ${lin(e.tipo==='estudo'?'Tipo':e.tipo==='acionamento'?'Origem':'Modalidade',esc(e.modalidade||''))}${lin('Carga horária',e.carga_h?String(e.carga_h).replace('.',',')+' h':'')}${lin(e.tipo==='treinamento'?'Instrutor(es)':'Responsável(is)',esc(gNomes(e.instrutores)))}
+  ${e.descricao?`<p style="margin:10px 0 4px"><b>${e.tipo==='reuniao'?'Pauta':e.tipo==='acionamento'?'Situação':'Objetivo'}</b></p><p class="msg" style="white-space:pre-wrap">${esc(e.descricao)}</p>`:''}
+  ${e.resultado?`<p style="margin:10px 0 4px"><b>${e.tipo==='reuniao'?'Ata':e.tipo==='acionamento'?'Emprego':'Relatório / resultado'}</b></p><p class="msg" style="white-space:pre-wrap">${esc(e.resultado)}</p>`:''}
+  ${lin('Encaminhamentos',esc(e.encaminhamentos||''))}${(e.presentes||[]).length?lin(e.tipo==='acionamento'?'Mobilizados':'Presentes ('+e.presentes.length+')',esc(gNomes(e.presentes))):''}${lin('Outras frações',esc(e.externos||''))}${lin('SEI',esc(e.sei||''))}
+  <h3 class="gh">Arquivos e links</h3>${gArqH(arq)}
+  <div class="err" id="err"></div><div class="acts ft"><button class="btn" data-act="close">Fechar</button><button class="btn" data-act="gArq" data-e="${id}">Anexar arquivo ou link</button>${pode?`<button class="btn" data-act="gEvDel" data-id="${id}">Excluir</button><button class="btn pri" data-act="gEvEd" data-id="${id}">Editar${e.status==='previsto'&&e.data<=hoje()?' / registrar realização':''}</button>`:''}</div>`,null);
+}
+function gHoras(){
+  const re=S.ge.filter(e=>e.tipo==='treinamento'&&e.status==='realizado'&&e.data.slice(0,4)===String(S.gy));
+  const rows=ativos().slice().sort(cmp).map(m=>{const L=re.filter(e=>(e.presentes||[]).includes(m.id)),I=re.filter(e=>(e.instrutores||[]).includes(m.id));return [m,L.length,L.reduce((a,e)=>a+(+e.carga_h||0),0),I.reduce((a,e)=>a+(+e.carga_h||0),0)]});
+  modal(`<h3>Horas de treinamento · ${S.gy}</h3><p class="meta">Treinamentos realizados com presença registrada. Instrução conta à parte.</p><table class="stack"><thead><tr><th>Militar</th><th>GrTE</th><th class="num">Treinamentos</th><th class="num">Horas</th><th class="num">Como instrutor</th></tr></thead><tbody>${rows.map(([m,n,h,i])=>`<tr><td data-l="Militar"><b>${esc(nm(m))}</b></td><td data-l="GrTE">${esc(S.gm.filter(x=>x.militar_id===m.id&&x.papel==='membro').map(x=>gSig(x.grupo_id)).join(', ')||'—')}</td><td data-l="Treinamentos" class="num">${n}</td><td data-l="Horas" class="num">${String(h).replace('.',',')}</td><td data-l="Como instrutor" class="num">${String(i).replace('.',',')}</td></tr>`).join('')}</tbody></table><div class="acts ft"><button class="btn" data-act="close">Fechar</button></div>`,null);
+}
+
+/* ---------- arquivos: até 25 MB no SGI; maiores, por link (Google Drive do pelotão) ---------- */
+const GMAX=25*1024*1024,kb=n=>n>1048576?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(n/1024))+' KB';
+function gArqH(L){return L.length?`<ul class="ulist" style="list-style:none;padding:0">${L.map(a=>`<li class="rowx" style="justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><button class="lnk" data-act="gArqAbre" data-id="${a.id}" style="text-align:left">${a.url?'🔗':'📄'} ${esc(a.nome)}</button><span class="meta">${a.tamanho?kb(a.tamanho)+' · ':''}${esc(nmi(a.criado_por))}${a.criado_por===S.me.id||adm()?` · <button class="lnk" data-act="gArqDel" data-id="${a.id}">remover</button>`:''}</span></li>`).join('')}</ul>`:'<p class="meta">Nenhum arquivo.</p>'}
+function gArq(evId,gid){
+  const volta=()=>evId?gEvV(evId):gV(gid);
+  modal(`<h3>Anexar material</h3><p class="meta">PDF, apresentações (pptx), fotos, vídeos curtos e planilhas até 25 MB ficam guardados no SGI. Vídeos e arquivos maiores: suba na pasta do Google Drive do pelotão e cole o link aqui.</p>
+  <div class="seg" style="margin:8px 0"><button class="on" data-act="gArqM" data-k="f">Arquivo</button><button data-act="gArqM" data-k="l">Link</button></div>
+  <div id="gaf"><div class="f"><label for="gafi">Arquivo</label><input id="gafi" type="file"></div></div>
+  <div id="gal" style="display:none"><div class="f"><label for="galn">Nome</label><input id="galn" placeholder="Ex.: Vídeo da instrução de rapel"></div><div class="f"><label for="galu">Link</label><input id="galu" type="url" inputmode="url" placeholder="https://drive.google.com/…"></div></div>
+  ${foot('Anexar')}`,()=>salvando(async()=>{
+    const base={evento_id:evId||null,grupo_id:evId?null:gid};
+    if($('#gal').style.display!=='none'){const u=val('galu');if(!/^https?:\/\//i.test(u))return err('Cole um link começando com https://');await q(sb.from('grte_arquivos').insert({...base,nome:val('galn')||u.replace(/^https?:\/\//,'').slice(0,60),url:u}))}
+    else{const f=$('#gafi').files[0];if(!f)return err('Escolha um arquivo.');if(f.size>GMAX)return err(`O arquivo tem ${kb(f.size)}. O limite é 25 MB: suba no Google Drive do pelotão e anexe o link.`);
+      const path=`${evId?'ev/'+evId:'g/'+gid}/${Date.now()}-${f.name.normalize('NFD').replace(/[^\w.\-]+/g,'_').slice(-80)}`;
+      await q(sb.storage.from('grte').upload(path,f,{contentType:f.type||'application/octet-stream'}));
+      await q(sb.from('grte_arquivos').insert({...base,nome:f.name,path,tamanho:f.size,tipo_mime:f.type||null}))}
+    close();await recarrega('Material anexado.');volta()}));
+}
+Object.assign(P2,{
+  gTab:d=>{S.gt=d.k;render()},gV:d=>gV(d.id),gEd:d=>gEd(d.id),gBien:()=>gBien(),gDist:()=>gDist(),
+  gEv:d=>gEv(d.t,null,d.g),gEvV:d=>gEvV(d.id),gEvEd:d=>{const e=S.ge.find(x=>x.id===d.id);gEv(e.tipo,d.id)},gHoras:()=>gHoras(),
+  gEvDel:async d=>{if(!confirm('Excluir este registro e os arquivos anexados?'))return;try{const P=S.ga.filter(a=>a.evento_id===d.id&&a.path).map(a=>a.path);if(P.length)try{await sb.storage.from('grte').remove(P)}catch(e){}await q(sb.from('grte_eventos').delete().eq('id',d.id));close();await recarrega('Excluído.')}catch(e){err(traduz(e))}},
+  gArq:d=>gArq(d.e,d.g),
+  gArqM:d=>{document.querySelectorAll('#sheet [data-act=gArqM]').forEach(b=>b.classList.toggle('on',b.dataset.k===d.k));$('#gaf').style.display=d.k==='f'?'block':'none';$('#gal').style.display=d.k==='l'?'block':'none'},
+  gArqAbre:async d=>{const a=S.ga.find(x=>x.id===d.id);if(!a)return;if(a.url)return window.open(a.url,'_blank','noopener');const w=window.open('about:blank','_blank');try{const r=await q(sb.storage.from('grte').createSignedUrl(a.path,3600));if(w)w.location=r.signedUrl;else location.href=r.signedUrl}catch(e){if(w)w.close();toast(traduz(e))}},
+  gArqDel:async d=>{const a=S.ga.find(x=>x.id===d.id);if(!a||!confirm('Remover "'+a.nome+'"?'))return;try{if(a.path)try{await sb.storage.from('grte').remove([a.path])}catch(e){}await q(sb.from('grte_arquivos').delete().eq('id',a.id));const ev=a.evento_id,g=a.grupo_id;await recarrega('Removido.');ev?gEvV(ev):gV(g)}catch(e){toast(traduz(e))}}
+});
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset)return;
+  if(t.dataset.gfy){S.gy=+t.value;render()}else if(t.dataset.gfg){S.gf=t.value;render()}else if(t.dataset.gfx){S.gfx=t.value;render()}});
+
+function marcaOv(){document.querySelectorAll('.kpis').forEach(k=>{const n=k.children.length;k.style.setProperty('--kc',n<=4?n:Math.ceil(n/2))});document.querySelectorAll('.acts,.seg').forEach(e=>{const ov=e.scrollWidth>e.clientWidth+2;e.classList.toggle('hs',ov);if(ov&&!e.__ov){e.__ov=1;e.addEventListener('scroll',()=>e.classList.toggle('fim',e.scrollLeft+e.clientWidth>=e.scrollWidth-4),{passive:true})}})}
+addEventListener('resize',()=>marcaOv());
+new MutationObserver(()=>{clearTimeout(window.__mo);window.__mo=setTimeout(marcaOv,60)}).observe(document.documentElement,{childList:true,subtree:true});
 function render(){
   aplicaTema();
   const fora=!S.sess||!S.me;document.body.classList.toggle('out',fora);
