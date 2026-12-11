@@ -282,6 +282,12 @@ details.bx>summary h3{flex:1 1 12em;min-width:0}
 .ictl textarea{flex:1 1 100%;min-height:40px;resize:vertical}
 @media(max-width:699px){.isub,.ictl{margin-left:0}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* ajustes 11/12 (3): caixas de seleção proporcionais */
+.f input[type=checkbox],.f input[type=radio],.ci input[type=checkbox],.ck input[type=checkbox],.ipl input,.ckl input{width:20px;height:20px;min-height:0;padding:0;margin:0;flex:none;accent-color:var(--or);border-radius:4px}
+.ckl{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:0 14px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.ckl label{display:flex;gap:10px;align-items:center;min-height:38px;font-weight:500;font-size:15px;text-transform:none;letter-spacing:0}
+.ckl label .meta{font-size:12px}
+.odia{border-top:1px solid var(--line);padding:10px 0}.odia:first-of-type{border-top:0}.odia.urg{border-left:4px solid var(--red);padding-left:10px}.odia .row>div:first-child{flex:1 1 14em;min-width:0}
 </style>
 </head>
 <body class="out">
@@ -452,7 +458,7 @@ const alaN=d=>{const r=S.cfg.escala_ref_data||hoje(),a=S.cfg.escala_ref_ala||1;r
 const alaObj=n=>S.alas.find(a=>a.id===n)||{id:n,nome:n+'ª Ala',chefe_id:null};
 const naAla=(id,n)=>{const m=porId(id);return m&&m.ala_id===n};
 const perVale=(id,x,y)=>!S.afe.length||S.afe.some(r=>r.militar_id===id&&r.inicio===x&&r.fim===y);
-const ferNoPlano=(id,d)=>{for(const F of Object.values(S.planos)){if(F.fase!=='cons')continue;const a=(S.aloc[F.ano]||{})[id];if(a){const sl=slotsDe(F);for(const x of a.vagas){const v=sl[x];if(v&&v.ini<=d&&d<=v.fim&&perVale(id,v.ini,v.fim))return v.fp?'Férias-prêmio':'Férias'}}if(S.prem.some(p=>p.ano===F.ano&&p.militar_id===id&&p.cabe&&p.inicio<=d&&d<=premFim(p)&&perVale(id,p.inicio,premFim(p))))return 'Férias-prêmio'}return null};
+const ferNoPlano=(id,d)=>{for(const F of Object.values(S.planos)){if(F.fase!=='cons')continue;const a=(S.aloc[F.ano]||{})[id];if(a){const sl=slotsDe(F);for(const x of a.vagas){const v=sl[x];if(v&&v.ini<=d&&d<=v.fim&&perVale(id,v.ini,v.fim)){if(!v.fp)return 'Férias';const s=fpSt(id,v.ini);if(s&&s.status==='nao_liberada')continue;return s?'Férias-prêmio':'Férias-prêmio (aguarda liberação)'}}}const pp=S.prem.find(p=>p.ano===F.ano&&p.militar_id===id&&p.cabe&&p.inicio<=d&&d<=premFim(p)&&perVale(id,p.inicio,premFim(p)));if(pp){const s=fpSt(id,pp.inicio);if(!(s&&s.status==='nao_liberada'))return s?'Férias-prêmio':'Férias-prêmio (aguarda liberação)'}}return null};
 function motivo(id,d,extra){
   if(typeof id==='string'&&(id.startsWith('ext:')||id.startsWith('ref:')))return null;
   const PL=extra&&extra.solicitante_id&&!S.ped.includes(extra)?S.ped.concat([extra]):S.ped;
@@ -622,7 +628,7 @@ inicio(){
   else if(adm())main=`<h2>Pedidos em análise</h2>${pend.map(p=>pedCard(p,1)).join('')||'<p class="meta">Nada pendente.</p>'}<button class="btn pri" data-act="afEd">Registrar licença ou dispensa</button>`;
   else main=missH+`${S.bh&&S.bh[S.me.id]?`<div class="card"><div class="row"><div><h3>Seu banco de horas</h3><div class="meta">Planilha de controle de horas da companhia${S.cfg.sync_em?' · lida em '+fmt(S.cfg.sync_em.slice(0,10)):''}</div></div><b style="font-size:22px">${bhv(S.me.id)} h</b></div></div>`:''}${hj.chefe===S.me.id?`<div class="card"><h3>Você é o chefe de serviço hoje</h3><div class="meta">${hj.n}ª Ala · ${hj.pres.length} militares em serviço</div><div class="acts"><button class="btn pri sm" data-act="tela" data-k="escala">Ver o serviço</button></div></div>`:''}<h2>Meus pedidos</h2>${meus.map(p=>pedCard(p,0)).join('')||'<p class="meta">Nenhum.</p>'}<button class="btn pri" data-act="novo">Novo pedido</button>`;
   return `<h1>Olá, ${esc(nm(S.me))}</h1><p class="sub">${dow(T)}, ${fmt(T)} · ${esc(PERF[S.me.perfil])}</p>
-  <div class="kpis"><div class="kpi"><b>${at.length}</b><span>Efetivo do pelotão</span></div><div class="kpi ${hj.pres.length<MIN()?'alert':''}"><b>${hj.pres.length}/${MIN()}</b><span>Serviço de hoje (${hj.n}ª Ala)</span></div><div class="kpi"><b>${af.length}</b><span>Afastados hoje</span></div><div class="kpi ${pend.length&&adm()?'alert':''}"><b>${pend.length}</b><span>Pedidos aguardando</span></div>${locs().length?`<div class="kpi ${locs().some(l=>!confDe(l.id,T))?'alert':''}"><b>${locs().filter(l=>!confDe(l.id,T)).length}</b><span>Conferências pendentes hoje</span></div>`:''}${vtrs().length?`<div class="kpi ${vtrs().some(v=>v.situacao==='Baixada')?'alert':''}"><b>${vtrs().filter(v=>v.situacao==='Operando').length}/${vtrs().length}</b><span>Viaturas operando sem restrição</span></div>`:''}</div>${alertaMinH()}
+  <div class="kpis"><div class="kpi"><b>${at.length}</b><span>Efetivo do pelotão</span></div><div class="kpi ${hj.pres.length<MIN()?'alert':''}"><b>${hj.pres.length}/${MIN()}</b><span>Serviço de hoje (${hj.n}ª Ala)</span></div><div class="kpi"><b>${af.length}</b><span>Afastados hoje</span></div><div class="kpi ${pend.length&&adm()?'alert':''}"><b>${pend.length}</b><span>Pedidos aguardando</span></div>${locs().length?`<div class="kpi ${locs().some(l=>!confDe(l.id,T))?'alert':''}"><b>${locs().filter(l=>!confDe(l.id,T)).length}</b><span>Conferências pendentes hoje</span></div>`:''}${vtrs().length?`<div class="kpi ${vtrs().some(v=>v.situacao==='Baixada')?'alert':''}"><b>${vtrs().filter(v=>v.situacao==='Operando').length}/${vtrs().length}</b><span>Viaturas operando sem restrição</span></div>`:''}</div>${alertaMinH()}${fpAvisoH()}${ordensHojeH()}
   <div class="cols"><section>${main}</section><section>
   <h2>Serviço de hoje</h2><div class="card"><h3>${hj.n}ª Ala · chefe ${esc(hj.chefe?nmi(hj.chefe):'—')}</h3><div class="meta">${hj.pres.map(x=>esc(mil(x.id).nome_guerra)).join(' · ')||'Ninguém previsto'}</div><div class="meta">Canil: ${cd.exp.length?'expediente da Equipe '+cd.exp.join(' e '):'sem expediente'}${cd.sob.length?' · sobreaviso da Equipe '+cd.sob.join(', '):''}</div><div class="acts"><button class="btn sm" data-act="tela" data-k="escala">Abrir serviço do dia</button></div></div>
   <h2>Afastados hoje</h2>${af.map(x=>`<div class="day"><b>${esc(x.m.split(' ')[0])}</b><div>${esc(nmi(x.id))}<div class="meta">${esc(x.m)}</div></div></div>`).join('')||'<p class="meta">Ninguém afastado.</p>'}
@@ -641,7 +647,7 @@ escala(){
   <div class="f" style="max-width:260px;margin:8px 0 0"><label for="diaIr">Ir para a data</label><input type="date" id="diaIr" value="${d}"></div>
   <div class="seg" style="margin-top:6px">${sem.slice(0,7).map(x=>{const v=previstos(x);return `<button class="${x===d?'on':''}" data-act="diaV" data-k="${x}">${fmtS(x)} · ${v.n}ª <span class="meta">(${v.pres.length})</span></button>`}).join('')}</div>
   ${d!==T?'<button class="lnk" data-act="diaV" data-k="'+T+'">Voltar para hoje</button>':''}
-  <div class="cols"><section><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><h2>${p.n}ª Ala</h2><div class="cnt ${ok?'':'bad'}"><b>${p.pres.length}</b><span>em serviço · mínimo ${MIN()}</span></div></div>${podeReforco(d)?`<div class="acts" style="margin:6px 0 0"><button class="btn sm ${ok?'':'pri'}" data-act="refEd" data-d="${d}">Reforço de outro pelotão</button></div>`:''}${(S.refs||[]).filter(r=>r.data===d).map(r=>`<div class="meta" style="margin-top:6px">Reforço: <b>${esc(r.posto+' '+r.nome)}</b> · ${esc(r.obm||'')}${r.chefe?' · <span class="chip c-pend">chefe de serviço</span>':''}${r.obs?' · '+esc(r.obs):''}${podeReforco(d)?` <button class="btn sm" data-act="refDel" data-id="${r.id}">Retirar</button>`:''}</div>`).join('')}
+  <div class="cols"><section><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><h2>${p.n}ª Ala</h2><div class="cnt ${ok?'':'bad'}"><b>${p.pres.length}</b><span>em serviço · mínimo ${MIN()}</span></div></div>${podeReforco(d)?`<div class="acts" style="margin:6px 0 0"><button class="btn sm ${ok?'':'pri'}" data-act="refEd" data-d="${d}">Reforço de outro pelotão</button></div>`:''}${(S.refs||[]).filter(r=>r.data===d).map(r=>`<div class="meta" style="margin-top:6px">Reforço: <b>${esc(r.posto+' '+r.nome)}</b> · ${esc(r.obm||'')}${r.chefe?' · <span class="chip c-pend">chefe de serviço</span>':''}${r.obs?' · '+esc(r.obs):''}${podeReforco(d)?` <button class="btn sm" data-act="refEdita" data-id="${r.id}" data-d="${d}">Editar</button> <button class="btn sm" data-act="refDel" data-id="${r.id}">Retirar</button>`:''}</div>`).join('')}${ordensDiaH(d)}
   <p class="meta">Chefe de serviço: <b>${esc(p.chefe?nmi(p.chefe):'—')}</b>${String(p.chefe).startsWith('ref:')?` (reforço designado pelo comandante) · no SGI, quem registra pelo chefe é <b>${esc(p.sgi?nmi(p.sgi):'—')}</b>`:p.man?' (definido pelo comando)':p.sub&&p.ala.chefe_id?` (substitui ${esc(nmi(p.ala.chefe_id))})`:''}</p>
   ${adm()?`<div class="f" style="margin:6px 0 10px"><label for="sdia">Chefe deste dia</label><select id="sdia" data-sdia="${d}"><option value="">Automático (chefe da ala ou graduado mais antigo)</option>${p.pres.filter(x=>!String(x.id).startsWith('ext:')&&!String(x.id).startsWith('ref:')).map(x=>`<option value="${x.id}" ${!refChefe(d)&&S.sdia.some(s=>s.data===d&&s.chefe_id===x.id)?'selected':''}>${esc(nmi(x.id))}</option>`).join('')}${cmt()?(S.refs||[]).filter(r=>r.data===d).map(r=>`<option value="ref:${r.id}" ${r.chefe?'selected':''}>${esc(r.posto+' '+r.nome)} · reforço (${esc(r.obm||'outro pelotão')})</option>`).join(''):''}</select>${cmt()&&(S.refs||[]).some(r=>r.data===d)?'<div class="meta">Só o comandante pode pôr um militar de reforço na chefia.</div>':''}</div>`:''}
   <ul class="sv">${p.pres.map(x=>`<li>${esc(nmi(x.id))}${x.id===p.chefe?' <span class="chip c-info">Chefe</span>':''}<span>${esc(x.o)}</span></li>`).join('')}${(p.saiu||[]).map(x=>`<li class="off">${esc(nmi(x.id))}<span>${esc(x.m)}</span></li>`).join('')}${p.fora.map(x=>`<li class="off${adm()&&!String(x.id).startsWith('ext:')?' click':''}"${adm()&&!String(x.id).startsWith('ext:')?` data-act="afAbrir" data-id="${x.id}" data-d="${d}" title="Editar afastamento"`:''}>${esc(nmi(x.id))}<span>${esc(x.m)}${adm()&&!String(x.id).startsWith('ext:')?' ✎':''}</span></li>`).join('')}</ul>${adm()&&p.fora.length?'<p class="meta">Toque em um afastado para editar o afastamento ou as férias.</p>':''}
@@ -1886,6 +1892,7 @@ telas.comando=function(){
   <h2>Relatórios do mês</h2><div class="card"><div class="f" style="max-width:240px"><label for="cmes">Mês</label><input type="month" id="cmes" value="${hoje().slice(0,7)}"></div>
   <div class="acts ft">${RELS.map(([k,t],i)=>`<button class="btn ${i?'':'pri'}" data-act="relM" data-k="${k}">${t}</button>`).join('')}</div>
   <p class="meta">Abre o relatório para conferir, imprimir, salvar em PDF ou baixar.</p></div>
+  ${ordensCmdH()}${fpCmdH()}
   <h2>Inventário Físico-Financeiro</h2><div class="card">${invPer()?`<h3>Exercício ${invPer().exercicio} · conferência aberta até ${fmt(invPer().fim)}</h3><div class="meta">${invLis(invPer().id).length} check list(s).</div>`:`<h3>Nenhuma conferência aberta</h3><div class="meta">Abra o período ao fim do exercício e adicione os relatórios de carga do SIAD (PDF). Cada arquivo vira um check list.</div>`}<div class="acts ft">${invPer()?'<button class="btn pri" data-act="invIr">Abrir inventário</button>':'<button class="btn pri" data-act="invPerEd">Abrir período de conferência</button>'}${S.ip.some(p=>p.status==='encerrado')?'<button class="btn" data-act="invIr">Inventários anteriores</button>':''}</div></div>
   <h2>Relatório do serviço de um dia</h2><div class="card"><div class="f" style="max-width:240px"><label for="crd">Dia</label><input type="date" id="crd" value="${hoje()}" min="${addD(hoje(),-30)}" max="${hoje()}"></div><div class="acts ft"><button class="btn" data-act="relDia">Abrir relatório do serviço</button></div><p class="meta">Efetivo, chefe, recebimento de cada viatura e seção (carga e mecanização), canil, empréstimos e alterações. Últimos 30 dias; para meses anteriores use "Recebimentos do serviço por viatura" acima.</p></div>
   <h2>Pedidos à Suprimentos</h2><div class="card"><h3>${S.sol.filter(x=>x.status==='enviada').length} aguardando atendimento · ${S.sol.filter(x=>x.status==='aberta').length} aguardando envio</h3><div class="meta">Controle do que já foi enviado, há quantos dias, cobranças feitas e baixa do que foi atendido.</div><div class="acts ft"><button class="btn pri" data-act="supRel">Abrir controle</button><button class="btn" data-act="supLote">E-mail único à Suprimentos</button></div></div>
@@ -2277,7 +2284,7 @@ function gEv(tipo,id,gid){
   const G=gAtivos().filter(g=>gGestor(g.id)||(id&&g.id===e.grupo_id));
   if(!G.length&&!adm())return toast('Só o comando, os coordenadores e os secretários dos GrTE agendam atividades.');
   const L=ativos().slice().sort(cmp),lbl={treinamento:['Objetivo e conteúdo','Relatório da instrução (o que foi feito, resultados, pendências)','Instrutor(es)'],reuniao:['Pauta','Ata (assuntos tratados e deliberações)','Responsável(is)'],estudo:['Escopo e método','Resultado e conclusões','Responsável(is)'],acionamento:['Situação (ocorrência, REDS, quem demandou)','Emprego e resultado','Coordenou em campo']}[tipo];
-  const ck=(pref,ids,marca)=>`<div class="ckl" style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px">${L.map(m=>`<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" data-${pref}="${m.id}" ${(ids||[]).includes(m.id)||(marca&&marca(m))?'checked':''}>${esc(nm(m))}${S.gm.some(x=>x.militar_id===m.id&&x.grupo_id===e.grupo_id)?' <span class="meta">· '+esc(gSig(e.grupo_id))+'</span>':''}</label>`).join('')}</div>`;
+  const ck=(pref,ids,marca)=>`<div class="ckl">${L.map(m=>`<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" data-${pref}="${m.id}" ${(ids||[]).includes(m.id)||(marca&&marca(m))?'checked':''}>${esc(nm(m))}${S.gm.some(x=>x.militar_id===m.id&&x.grupo_id===e.grupo_id)?' <span class="meta">· '+esc(gSig(e.grupo_id))+'</span>':''}</label>`).join('')}</div>`;
   const real=e.status==='realizado'||tipo==='acionamento';
   modal(`<h3>${id?'Editar':tipo==='acionamento'?'Registrar':'Agendar'} ${GT[tipo].toLowerCase()}</h3>
   <div class="f"><label for="eg">Grupamento</label><select id="eg">${adm()?`<option value="">Todo o pelotão</option>`:''}${opts(G.map(g=>[g.id,g.sigla+' · '+g.nome]),e.grupo_id||'')}</select></div>
@@ -2492,7 +2499,7 @@ function invItemH(i,pode,M){
     <label class="ipl"><input type="checkbox" data-idc="${i.id}" ${i.descarga?'checked':''} ${dis}>Propor descarga</label>
     ${i.descarga?`<textarea data-idj="${i.id}" rows="1" placeholder="Justificativa da solicitação de descarga" ${dis}>${esc(i.descarga_just||'')}</textarea>`:''}
     ${pode?`<label class="btn sm" style="cursor:pointer">${i.foto_path?'Trocar foto':'Foto'}<input type="file" accept="image/*" capture="environment" data-if="${i.id}" hidden></label>`:''}${i.foto_path?`<button class="btn sm" data-act="invFoto" data-id="${i.id}">Ver foto</button>`:''}</div>
-  ${i.conferido_por?`<div class="meta" style="margin:6px 0 0 30px">Conferido por ${esc(nmi(i.conferido_por))} em ${fmt(i.conferido_em.slice(0,10))} ${i.conferido_em.slice(11,16)}</div>`:''}</li>`;
+  ${i.conferido_por?`<div class="meta" style="margin:6px 0 0 30px">Conferido por ${esc(nmi(i.conferido_por))} em ${hora(i.conferido_em)}</div>`:''}</li>`;
 }
 function invRepinta(i){const l=S.il.find(x=>x.id===i.lista_id),c=invConta(S.ii.filter(x=>x.lista_id===i.lista_id));
   const el=$('#ii_'+i.id);if(el)el.outerHTML=invItemH(i,invPode(l),invMapaSGI());const b=$('#ibarS');if(b)b.innerHTML=invBarH(c,c.n?Math.round((c.sim+c.nao)/c.n*100):0)}
@@ -2514,7 +2521,7 @@ function invPerEd(id){
   modal(`<h3>${id?'Editar período':'Abrir período de conferência'}</h3><p class="meta">Durante o período, a aba Inventário aparece no menu de quem confere. Depois da data final, fica só para leitura.</p>
   <div class="f2"><div class="f"><label for="ipx">Exercício</label><input id="ipx" type="number" inputmode="numeric" value="${p.exercicio}"></div><div class="f"><label for="ips">Processo SEI (opcional)</label><input id="ips" value="${esc(p.processo_sei||'')}"></div></div>
   <div class="f2"><div class="f"><label for="ipi">Início</label><input id="ipi" type="date" value="${p.inicio}"></div><div class="f"><label for="ipf">Fim</label><input id="ipf" type="date" value="${p.fim}"></div></div>
-  <div class="f"><label>Conferentes</label><p class="meta" style="margin:0 0 6px">Sem ninguém marcado, todos os militares podem conferir.</p><div style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px">${ativos().slice().sort(cmp).map(m=>`<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" data-ic="${m.id}" ${(p.conferentes||[]).includes(m.id)?'checked':''}>${esc(nm(m))}</label>`).join('')}</div></div>
+  <div class="f"><label>Conferentes</label><p class="meta" style="margin:0 0 6px">Sem ninguém marcado, todos os militares podem conferir.</p><div class="ckl">${ativos().slice().sort(cmp).map(m=>`<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" data-ic="${m.id}" ${(p.conferentes||[]).includes(m.id)?'checked':''}>${esc(nm(m))}</label>`).join('')}</div></div>
   <div class="f"><label for="ipo">Observações (opcional)</label><textarea id="ipo" rows="2">${esc(p.obs||'')}</textarea></div>${foot(id?'Salvar':'Abrir período')}`,()=>salvando(async()=>{
     const row={exercicio:+val('ipx'),inicio:val('ipi'),fim:val('ipf'),processo_sei:val('ips')||null,obs:val('ipo')||null,conferentes:[...document.querySelectorAll('#sheet [data-ic]:checked')].map(c=>c.dataset.ic)};
     if(!row.exercicio||!row.inicio||!row.fim)return err('Preencha exercício, início e fim.');if(row.fim<row.inicio)return err('O fim não pode ser antes do início.');
@@ -2667,6 +2674,80 @@ Object.assign(P2,{
     try{const t=new Date().toISOString();for(const l of L.filter(x=>x.status==='aberta'))await q(sb.from('inv_listas').update({status:'encerrada',encerrada_em:t,encerrada_por:S.me.id}).eq('id',l.id));await q(sb.from('inv_periodos').update({status:'encerrado',encerrado_em:t}).eq('id',d.id));S.invL=null;await recarrega('Período encerrado.')}catch(e){toast(traduz(e))}},
   invPerReab:async d=>{if(invPer())return toast('Já há um período aberto.');try{await q(sb.from('inv_periodos').update({status:'aberto',encerrado_em:null}).eq('id',d.id));S.tela='inv';await recarrega('Período reaberto. Reabra os check lists que precisar.')}catch(e){toast(traduz(e))}},
   invIr:()=>{S.tela='inv';S.invL=null;render()}
+});
+
+/* ===================== ordens do dia ===================== */
+S.ord=[];S.ordc=[];S.fpl=[];
+LD.ordens=async()=>{try{S.ord=await ld('ordens',x=>x.gte('fim',CORTE()).order('inicio'))}catch(e){S.ord=[]}};
+LD.ordens_ciencia=async()=>{try{S.ordc=await ld('ordens_ciencia',x=>x.gte('data',CORTE()))}catch(e){S.ordc=[]}};
+const hora=s=>{const x=new Date(s);return isNaN(x)?'':x.toLocaleDateString('pt-BR')+' '+x.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
+const ordensDe=d=>S.ord.filter(o=>!o.cancelada&&o.inicio<=d&&o.fim>=d);
+const OCI={ciente:['Ciente','c-info'],cumprida:['Cumprida','c-ok'],nao_cumprida:['Não cumprida','c-no']};
+const podeCiencia=d=>adm()||(d===hoje()&&souChefe(d));
+const ordPer=o=>o.inicio===o.fim?fmt(o.inicio):`${fmt(o.inicio)} a ${fmt(o.fim)}`;
+function ordemH(o,d){const c=S.ordc.find(x=>x.ordem_id===o.id&&x.data===d);
+  return `<div class="odia ${o.prioridade==='urgente'?'urg':''}"><div class="row"><div><b>${o.prioridade==='urgente'?'URGENTE · ':''}${esc(o.titulo)}</b><div class="meta">${ordPer(o)}${o.alvo==='todos'?' · para todo o efetivo':' · para o chefe de serviço'}</div></div>${c?`<span class="chip ${OCI[c.status][1]}">${OCI[c.status][0]}</span>`:'<span class="chip c-pend">sem registro</span>'}</div>
+  ${o.texto?`<p style="margin:6px 0;white-space:pre-wrap">${esc(o.texto)}</p>`:''}${c?`<p class="meta">${esc(nmi(c.militar_id))} · ${hora(c.em)}${c.obs?' · '+esc(c.obs):''}</p>`:''}
+  <div class="acts" style="margin:6px 0 0">${podeCiencia(d)?Object.entries(OCI).map(([k,[t]])=>`<button class="btn sm ${c&&c.status===k?'pri':''}" data-act="ordCi" data-id="${o.id}" data-d="${d}" data-k="${k}">${t}</button>`).join(''):''}${cmt()?`<button class="btn sm" data-act="ordEd" data-id="${o.id}">Editar</button>`:''}</div></div>`}
+function ordensDiaH(d){const L=ordensDe(d);if(!L.length&&!cmt())return '';
+  return `<div class="card" style="margin-top:12px"><div class="row"><h3>Ordens do dia</h3>${cmt()?`<button class="btn sm" data-act="ordEd" data-d="${d}">Nova ordem</button>`:''}</div>${L.map(o=>ordemH(o,d)).join('')||'<p class="meta">Nenhuma ordem para este dia.</p>'}</div>`}
+function ordensHojeH(){const d=hoje(),L=ordensDe(d);if(!L.length||!(adm()||souChefe(d)))return '';const pend=L.filter(o=>!S.ordc.some(c=>c.ordem_id===o.id&&c.data===d&&c.status!=='ciente')).length;
+  return `<div class="card" style="margin:0 0 18px;border-left:4px solid var(--or)"><div class="row"><h3>Ordens do dia · hoje</h3><span class="chip ${pend?'c-pend':'c-ok'}">${pend?pend+' a cumprir':'todas cumpridas'}</span></div>${L.map(o=>ordemH(o,d)).join('')}</div>`}
+function ordEd(id,d){
+  if(!cmt())return;const o=id?S.ord.find(x=>x.id===id):{inicio:d||hoje(),fim:d||hoje(),prioridade:'normal',alvo:'chefe'};
+  modal(`<h3>${id?'Editar ordem':'Nova ordem do dia'}</h3><p class="meta">${id?'Editar não envia novo aviso.':'O chefe de serviço de cada dia do período recebe aviso agora e lembrete às 7h no próprio dia, no app e por e-mail.'}</p>
+  <div class="f"><label for="ot">Ordem</label><input id="ot" value="${esc(o.titulo||'')}" placeholder="Ex.: Lavagem geral das viaturas"></div>
+  <div class="f"><label for="ox">Detalhes (opcional)</label><textarea id="ox" rows="4">${esc(o.texto||'')}</textarea></div>
+  <div class="f2"><div class="f"><label for="oi">De</label><input id="oi" type="date" value="${o.inicio}"></div><div class="f"><label for="of">Até</label><input id="of" type="date" value="${o.fim}"></div></div>
+  <div class="f2"><div class="f"><label for="op">Prioridade</label><select id="op">${opts([['normal','Normal'],['urgente','Urgente']],o.prioridade)}</select></div><div class="f"><label for="oa">Avisar</label><select id="oa">${opts([['chefe','Chefe de serviço de cada dia'],['todos','Todo o efetivo']],o.alvo)}</select></div></div>
+  ${id?`<label class="opt"><input type="checkbox" id="oc" ${o.cancelada?'checked':''}><span>Cancelar esta ordem</span></label>`:''}${foot(id?'Salvar':'Emitir ordem')}`,()=>salvando(async()=>{
+    if(!val('ot'))return err('Escreva a ordem.');if(!val('oi')||!val('of'))return err('Informe o período.');if(val('of')<val('oi'))return err('O fim não pode ser antes do início.');
+    const row={titulo:val('ot'),texto:val('ox')||null,inicio:val('oi'),fim:val('of'),prioridade:val('op'),alvo:val('oa')};
+    if(id)await q(sb.from('ordens').update({...row,cancelada:$('#oc').checked}).eq('id',id));else await q(sb.from('ordens').insert({...row,cancelada:false}));
+    close();await recarrega(id?'Ordem atualizada.':'Ordem emitida. Os chefes de serviço foram avisados.')}));
+}
+function ordCi(oid,d,st){const o=S.ord.find(x=>x.id===oid),c=S.ordc.find(x=>x.ordem_id===oid&&x.data===d);
+  modal(`<h3>${OCI[st][0]} · ${esc(o.titulo)}</h3><p class="meta">Serviço de ${fmt(d)}.</p><div class="f"><label for="oco">Observação ${st==='nao_cumprida'?'(diga o motivo)':'(opcional)'}</label><textarea id="oco" rows="3">${esc(c&&c.obs||'')}</textarea></div>${foot('Registrar')}`,()=>salvando(async()=>{
+    if(st==='nao_cumprida'&&!val('oco'))return err('Informe o motivo.');
+    await q(sb.from('ordens_ciencia').upsert({ordem_id:oid,data:d,status:st,obs:val('oco')||null,militar_id:S.me.id,em:new Date().toISOString()},{onConflict:'ordem_id,data'}));close();await recarrega('Registrado.')}))}
+function ordensCmdH(){const L=S.ord.filter(o=>!o.cancelada&&o.fim>=addD(hoje(),-7)).sort((a,b)=>a.inicio<b.inicio?-1:1);
+  return `<h2>Ordens do dia</h2><div class="card"><div class="acts" style="margin:0 0 8px"><button class="btn pri" data-act="ordEd">Nova ordem do dia</button></div>${L.map(o=>{const dias=[];for(let d=o.inicio<addD(hoje(),-7)?addD(hoje(),-7):o.inicio;d<=o.fim&&d<=hoje();d=addD(d,1))dias.push(d);const ok=dias.filter(d=>S.ordc.some(c=>c.ordem_id===o.id&&c.data===d&&c.status==='cumprida')).length,nc=dias.filter(d=>S.ordc.some(c=>c.ordem_id===o.id&&c.data===d&&c.status==='nao_cumprida')).length;
+    return `<div class="rowx" style="justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)"><span><b>${o.prioridade==='urgente'?'URGENTE · ':''}${esc(o.titulo)}</b><span class="meta"> · ${ordPer(o)}${dias.length?` · cumprida em ${ok} de ${dias.length} dia(s)${nc?' · <b style="color:var(--red)">'+nc+' não cumprida(s)</b>':''}`:' · ainda não começou'}</span></span><button class="btn sm" data-act="ordEd" data-id="${o.id}">Editar</button></div>`}).join('')||'<p class="meta">Nenhuma ordem ativa.</p>'}</div>`}
+
+/* ===================== edição de reforço ===================== */
+function reforcoEdita(d,id){const r=(S.refs||[]).find(x=>x.id===id);if(!r||!podeReforco(d))return;
+  modal(`<h3>Editar reforço</h3><p class="meta">${fmt(d)}${r.chefe?' · chefe de serviço (só o comandante tira da chefia)':''}</p>
+  <div class="f2"><div class="f"><label for="rp">Posto/graduação</label><select id="rp">${opts(PG.map(x=>[x,x]),r.posto)}</select></div><div class="f"><label for="rn">Nome de guerra</label><input id="rn" value="${esc(r.nome)}"></div></div>
+  <div class="f"><label for="ro">Pelotão/OBM de origem</label><input id="ro" value="${esc(r.obm||'')}"></div><div class="f"><label for="rob">Observação (opcional)</label><input id="rob" value="${esc(r.obs||'')}"></div>${foot()}`,()=>salvando(async()=>{
+    if(!val('rn'))return err('Informe o nome de guerra.');if(!val('ro'))return err('Informe o pelotão ou OBM de origem.');
+    await q(sb.from('reforcos').update({posto:val('rp'),nome:val('rn'),obm:val('ro'),obs:val('rob')||null}).eq('id',id));close();await recarrega('Reforço atualizado.')}))}
+
+/* ===================== liberação de férias-prêmio ===================== */
+LD.fp_liberacoes=async()=>{try{S.fpl=await ld('fp_liberacoes',x=>x)}catch(e){S.fpl=[]}};
+const fpSt=(id,ini)=>(S.fpl||[]).find(x=>x.militar_id===id&&x.inicio===ini);
+function fpPeriodos(){const out=[],k=new Set();
+  for(const F of Object.values(S.planos||{})){if(F.fase!=='cons')continue;const sl=slotsDe(F);
+    Object.entries(S.aloc[F.ano]||{}).forEach(([id,a])=>(a.vagas||[]).forEach(x=>{const v=sl[x];if(v&&v.fp&&!k.has(id+v.ini)){k.add(id+v.ini);out.push({id,ini:v.ini,fim:v.fim})}}));
+    (S.prem||[]).filter(p=>p.ano===F.ano&&p.cabe).forEach(p=>{if(!k.has(p.militar_id+p.inicio)){k.add(p.militar_id+p.inicio);out.push({id:p.militar_id,ini:p.inicio,fim:premFim(p)})}})}
+  return out.filter(x=>porId(x.id)&&porId(x.id).ativo).sort((a,b)=>a.ini<b.ini?-1:1)}
+const fpChip=x=>{const s=fpSt(x.id,x.ini);return s?s.status==='liberada'?'<span class="chip c-ok">liberada</span>':'<span class="chip c-no">não liberada</span>':'<span class="chip c-pend">aguarda liberação</span>'};
+function fpAvisoH(){if(!adm())return '';const L=fpPeriodos().filter(x=>!fpSt(x.id,x.ini)&&x.fim>=hoje()&&x.ini<=addD(hoje(),30));if(!L.length)return '';
+  return `<div class="amin" style="border-left-color:var(--or)"><b>Férias-prêmio a confirmar</b><ul>${L.map(x=>`<li><a href="#" data-act="fpEd" data-id="${x.id}" data-i="${x.ini}" data-f="${x.fim}">${esc(nmi(x.id))} · ${fmtS(x.ini)} a ${fmtS(x.fim)}<span style="color:var(--or)">confirmar</span></a></li>`).join('')}</ul></div>`}
+function fpCmdH(){const L=fpPeriodos().filter(x=>x.fim>=addD(hoje(),-30));if(!L.length)return '';
+  return `<h2>Férias-prêmio: liberação</h2><div class="card"><p class="meta" style="margin-top:0">Enquanto não confirmada, a férias-prêmio aparece como "aguarda liberação" e o militar conta como fora da escala. Não liberada: ele volta à escala no período.</p>${L.map(x=>`<div class="rowx" style="justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)"><span><b>${esc(nmi(x.id))}</b><span class="meta"> · ${fmt(x.ini)} a ${fmt(x.fim)}</span> ${fpChip(x)}</span><button class="btn sm" data-act="fpEd" data-id="${x.id}" data-i="${x.ini}" data-f="${x.fim}">${fpSt(x.id,x.ini)?'Alterar':'Confirmar'}</button></div>`).join('')}</div>`}
+function fpEd(id,ini,fim){if(!adm())return;const s=fpSt(id,ini)||{};
+  modal(`<h3>Férias-prêmio · ${esc(nmi(id))}</h3><p class="meta">${fmt(ini)} a ${fmt(fim)}. O militar é avisado da decisão.</p>
+  <label class="opt"><input type="radio" name="fps" value="liberada" ${s.status!=='nao_liberada'?'checked':''}><span><b>Liberada</b><br><span class="meta">Está em gozo: fica fora da escala no período.</span></span></label>
+  <label class="opt"><input type="radio" name="fps" value="nao_liberada" ${s.status==='nao_liberada'?'checked':''}><span><b>Não liberada</b><br><span class="meta">Segue na escala normalmente no período.</span></span></label>
+  <div class="f2"><div class="f"><label for="fpsei">Documento SEI (opcional)</label><input id="fpsei" value="${esc(s.sei||'')}"></div><div class="f"><label for="fpo">Observação (opcional)</label><input id="fpo" value="${esc(s.obs||'')}"></div></div>
+  ${s.id?'<button class="btn sm" data-act="fpDel" data-id="'+s.id+'">Voltar para "aguarda liberação"</button>':''}${foot('Confirmar')}`,()=>salvando(async()=>{
+    const st=($('#sheet [name=fps]:checked')||{}).value;
+    await q(sb.from('fp_liberacoes').upsert({militar_id:id,inicio:ini,fim,status:st,sei:val('fpsei')||null,obs:val('fpo')||null,por:S.me.id,em:new Date().toISOString()},{onConflict:'militar_id,inicio'}));close();await recarrega(st==='liberada'?'Férias-prêmio liberadas.':'Registrado: não liberadas, o militar segue na escala.')}))}
+
+Object.assign(P2,{
+  ordEd:d=>ordEd(d.id,d.d),ordCi:d=>ordCi(d.id,d.d,d.k),
+  refEdita:d=>reforcoEdita(d.d,d.id),
+  fpEd:d=>fpEd(d.id,d.i,d.f),fpDel:async d=>{try{await q(sb.from('fp_liberacoes').delete().eq('id',d.id));close();await recarrega('Voltou para aguarda liberação.')}catch(e){toast(traduz(e))}}
 });
 
 function marcaOv(){document.querySelectorAll('.kpis').forEach(k=>{const n=k.children.length;k.style.setProperty('--kc',n<=4?n:Math.ceil(n/2))});document.querySelectorAll('.acts,.seg').forEach(e=>{const ov=e.scrollWidth>e.clientWidth+2;e.classList.toggle('hs',ov);if(ov&&!e.__ov){e.__ov=1;e.addEventListener('scroll',()=>e.classList.toggle('fim',e.scrollLeft+e.clientWidth>=e.scrollWidth-4),{passive:true})}})}
