@@ -2373,7 +2373,7 @@ function siadLinhas(pages){ // pages: [{items:[{str,transform,width}]}] -> linha
 function siadLer(linhas){
   const num=v=>+String(v).replace(/\./g,'').replace(',','.');
   const R={itens:[],ua_codigo:null,ua_nome:null,ug:null,responsavel:null,data:null,total_itens:null,total_valor:null,avisos:[]};
-  const rx=/^\s*(\d{7}-\d)\s+(\S+)\s+(?:(\S+)\s+)?(\d{9})-(.+?)\s+(Em Uso|Ocioso|Em Manuten\S*|Em Recupera\S*|Cedid\S*|Emprestad\S*|Dispon\S*|Inserv\S*|Aguard\S*(?: \S+)?|Em Tr\S+(?: \S+)?|Baixad\S*|A Desfazer)\s+(Bom|Regular|Ruim|Ocioso|P[ée]ssimo|[ÓO]timo|Inserv\S*|Irrecuper\S*|Recuper\S*|Antiecon\S*)\s+(\d{3,5})\s+([\d.]+,\d\d)\s*$/;
+  const rx=/^\s*(\d{7,8}-\d)\s+(\S+)\s+(?:(\S+)\s+)?(\d{9})-(.+?)\s+(Em Uso|Ocioso|Em Manuten\S*|Em Recupera\S*|Cedid\S*|Emprestad\S*|Dispon\S*|Inserv\S*|Aguard\S*(?: \S+)?|Em Tr\S+(?: \S+)?|Baixad\S*|A Desfazer)\s+(Bom|Regular|Ruim|Ocioso|P[ée]ssimo|[ÓO]timo|Inserv\S*|Irrecuper\S*|Recuper\S*|Antiecon\S*)\s+(\d{3,5})\s+([\d.]+,\d\d)\s*$/;
   const pula=/^\s*(RPATR|GOVERNO|SISTEMA|CARGA PATRIMONIAL|TERMO DE|ORGAO|UNIDADE|CPF|RESPONSAVEL|PATRIMONIO\s+TIPO|Esta carga|_{3,}|ASSINATURA|TOTAL\s*=)|\|/;
   let cur=null;
   for(const l of linhas){
@@ -2384,7 +2384,7 @@ function siadLer(linhas){
     if(!R.data&&(m=l.match(/DATA:\s*(\d\d)\/(\d\d)\/(\d{4})/)))R.data=`${m[3]}-${m[2]}-${m[1]}`;
     if((m=l.match(/TOTAL\s*=+>\s*(\d+)\s+([\d.]+,\d\d)/))){R.total_itens=+m[1];R.total_valor=num(m[2]);cur=null;continue}
     if((m=l.match(rx))){cur={patrimonio:m[1],tipo:m[2],placa:m[3]||null,cod_material:m[4],_t:m[5],_c:l.indexOf(m[4]+'-')+m[4].length+1,destinacao:m[6].trim(),est_siad:m[7],uo:m[8],valor:num(m[9])};cur._n=l.indexOf(m[5],cur._c)+m[5].length-cur._c;R.itens.push(cur);continue}
-    if(/^\s*\d{7}-\d\s/.test(l)){R.avisos.push('Linha não reconhecida: '+l.trim().slice(0,90));cur=null;continue}
+    if(/^\s*\d{7,8}-\d\s/.test(l)){R.avisos.push('Linha não reconhecida: '+l.trim().slice(0,90));cur=null;continue}
     if(pula.test(l)){if(!/^\s*(PATRIMONIO\s+TIPO)/.test(l))cur=cur;continue}
     if(cur&&/^\s{6,}\S/.test(l)&&cur._t.length<700){const lead=l.length-l.trimStart().length,s=l.trim();cur._t+=(cur._n>=43&&lead<=cur._c?'':' ')+s;cur._n=s.length+(lead>cur._c?lead-cur._c:0)}
   }
