@@ -458,14 +458,15 @@ const alaN=d=>{const r=S.cfg.escala_ref_data||hoje(),a=S.cfg.escala_ref_ala||1;r
 const alaObj=n=>S.alas.find(a=>a.id===n)||{id:n,nome:n+'ª Ala',chefe_id:null};
 const naAla=(id,n)=>{const m=porId(id);return m&&m.ala_id===n};
 const perVale=(id,x,y)=>!S.afe.length||S.afe.some(r=>r.militar_id===id&&r.inicio===x&&r.fim===y);
-const ferNoPlano=(id,d)=>{for(const F of Object.values(S.planos)){if(F.fase!=='cons')continue;const a=(S.aloc[F.ano]||{})[id];if(a){const sl=slotsDe(F);for(const x of a.vagas){const v=sl[x];if(v&&v.ini<=d&&d<=v.fim&&perVale(id,v.ini,v.fim)){if(!v.fp)return 'Férias';const s=fpSt(id,v.ini);if(s&&s.status==='nao_liberada')continue;return s?'Férias-prêmio':'Férias-prêmio (aguarda liberação)'}}}const pp=S.prem.find(p=>p.ano===F.ano&&p.militar_id===id&&p.cabe&&p.inicio<=d&&d<=premFim(p)&&perVale(id,p.inicio,premFim(p)));if(pp){const s=fpSt(id,pp.inicio);if(!(s&&s.status==='nao_liberada'))return s?'Férias-prêmio':'Férias-prêmio (aguarda liberação)'}}return null};
+const ferNoPlano=(id,d)=>{for(const F of Object.values(S.planos)){if(F.fase!=='cons')continue;const a=(S.aloc[F.ano]||{})[id];if(a){const sl=slotsDe(F);for(const x of a.vagas){const v=sl[x];if(v&&v.ini<=d&&d<=v.fim&&perVale(id,v.ini,v.fim)){if(!v.fp)return 'Férias';const s=fpSt(id,v.ini,v.fim);if(s&&s.status==='nao_liberada')continue;return s?'Férias-prêmio':'Férias-prêmio (aguarda liberação)'}}}const pp=S.prem.find(p=>p.ano===F.ano&&p.militar_id===id&&p.cabe&&p.inicio<=d&&d<=premFim(p)&&perVale(id,p.inicio,premFim(p)));if(pp){const s=fpSt(id,pp.inicio,premFim(pp));if(!(s&&s.status==='nao_liberada'))return s?'Férias-prêmio':'Férias-prêmio (aguarda liberação)'}}return null};
 function motivo(id,d,extra){
   if(typeof id==='string'&&(id.startsWith('ext:')||id.startsWith('ref:')))return null;
   const PL=extra&&extra.solicitante_id&&!S.ped.includes(extra)?S.ped.concat([extra]):S.ped;
   for(const p of PL)if(p.solicitante_id===id&&(p.status==='deferido'||p===extra)){if(p.tipo==='ferias'&&p.data<=d&&(p.data_fim||p.data)>=d)return 'Férias';if(p.tipo==='folga'&&p.data===d)return 'Folga '+(TURNO[p.turno]||'')}
   const f=ferNoPlano(id,d);if(f)return f;
-  const a=S.afs.find(a=>a.militar_id===id&&a.inicio<=d&&a.fim>=d);if(a)return a.tipo;
-  return S.afe.some(a=>a.militar_id===id&&a.inicio<=d&&a.fim>=d)?'Afastado':null;
+  for(const a of S.afs.filter(a=>a.militar_id===id&&a.inicio<=d&&a.fim>=d)){if(a.tipo!=='Férias-prêmio')return a.tipo;const s=fpSt(id,a.inicio,a.fim);if(s&&s.status==='nao_liberada')continue;return s?'Férias-prêmio':'Férias-prêmio (aguarda liberação)'}
+  const fpNao=a=>(S.fpl||[]).some(f=>f.militar_id===id&&f.status==='nao_liberada'&&f.inicio<=a.fim&&f.fim>=a.inicio)&&S.afs.some(x=>x.militar_id===id&&x.tipo==='Férias-prêmio'&&x.inicio===a.inicio&&x.fim===a.fim);
+  return S.afe.some(a=>a.militar_id===id&&a.inicio<=d&&a.fim>=d&&!fpNao(a))?'Afastado':null;
 }
 function previstos(d,extra){
   const n=alaN(d),ala=alaObj(n),ids=new Set(ativos().filter(m=>m.ala_id===n).map(m=>m.id)),orig={};
@@ -2724,17 +2725,18 @@ function reforcoEdita(d,id){const r=(S.refs||[]).find(x=>x.id===id);if(!r||!pode
 
 /* ===================== liberação de férias-prêmio ===================== */
 LD.fp_liberacoes=async()=>{try{S.fpl=await ld('fp_liberacoes',x=>x)}catch(e){S.fpl=[]}};
-const fpSt=(id,ini)=>(S.fpl||[]).find(x=>x.militar_id===id&&x.inicio===ini);
+const fpSt=(id,ini,fim)=>(S.fpl||[]).find(x=>x.militar_id===id&&(x.inicio===ini||(fim&&x.inicio<=fim&&x.fim>=ini)));
 function fpPeriodos(){const out=[],k=new Set();
   for(const F of Object.values(S.planos||{})){if(F.fase!=='cons')continue;const sl=slotsDe(F);
     Object.entries(S.aloc[F.ano]||{}).forEach(([id,a])=>(a.vagas||[]).forEach(x=>{const v=sl[x];if(v&&v.fp&&!k.has(id+v.ini)){k.add(id+v.ini);out.push({id,ini:v.ini,fim:v.fim})}}));
     (S.prem||[]).filter(p=>p.ano===F.ano&&p.cabe).forEach(p=>{if(!k.has(p.militar_id+p.inicio)){k.add(p.militar_id+p.inicio);out.push({id:p.militar_id,ini:p.inicio,fim:premFim(p)})}})}
+  (S.afs||[]).filter(a=>a.tipo==='Férias-prêmio').forEach(a=>{if(!out.some(x=>x.id===a.militar_id&&x.ini<=a.fim&&x.fim>=a.inicio)){out.push({id:a.militar_id,ini:a.inicio,fim:a.fim})}});
   return out.filter(x=>porId(x.id)&&porId(x.id).ativo).sort((a,b)=>a.ini<b.ini?-1:1)}
-const fpChip=x=>{const s=fpSt(x.id,x.ini);return s?s.status==='liberada'?'<span class="chip c-ok">liberada</span>':'<span class="chip c-no">não liberada</span>':'<span class="chip c-pend">aguarda liberação</span>'};
-function fpAvisoH(){if(!adm())return '';const L=fpPeriodos().filter(x=>!fpSt(x.id,x.ini)&&x.fim>=hoje()&&x.ini<=addD(hoje(),30));if(!L.length)return '';
+const fpChip=x=>{const s=fpSt(x.id,x.ini,x.fim);return s?s.status==='liberada'?'<span class="chip c-ok">liberada</span>':'<span class="chip c-no">não liberada</span>':'<span class="chip c-pend">aguarda liberação</span>'};
+function fpAvisoH(){if(!adm())return '';const L=fpPeriodos().filter(x=>!fpSt(x.id,x.ini,x.fim)&&x.fim>=hoje()&&x.ini<=addD(hoje(),30));if(!L.length)return '';
   return `<div class="amin" style="border-left-color:var(--or)"><b>Férias-prêmio a confirmar</b><ul>${L.map(x=>`<li><a href="#" data-act="fpEd" data-id="${x.id}" data-i="${x.ini}" data-f="${x.fim}">${esc(nmi(x.id))} · ${fmtS(x.ini)} a ${fmtS(x.fim)}<span style="color:var(--or)">confirmar</span></a></li>`).join('')}</ul></div>`}
 function fpCmdH(){const L=fpPeriodos().filter(x=>x.fim>=addD(hoje(),-30));if(!L.length)return '';
-  return `<h2>Férias-prêmio: liberação</h2><div class="card"><p class="meta" style="margin-top:0">Enquanto não confirmada, a férias-prêmio aparece como "aguarda liberação" e o militar conta como fora da escala. Não liberada: ele volta à escala no período.</p>${L.map(x=>`<div class="rowx" style="justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)"><span><b>${esc(nmi(x.id))}</b><span class="meta"> · ${fmt(x.ini)} a ${fmt(x.fim)}</span> ${fpChip(x)}</span><button class="btn sm" data-act="fpEd" data-id="${x.id}" data-i="${x.ini}" data-f="${x.fim}">${fpSt(x.id,x.ini)?'Alterar':'Confirmar'}</button></div>`).join('')}</div>`}
+  return `<h2>Férias-prêmio: liberação</h2><div class="card"><p class="meta" style="margin-top:0">Enquanto não confirmada, a férias-prêmio aparece como "aguarda liberação" e o militar conta como fora da escala. Não liberada: ele volta à escala no período.</p>${L.map(x=>`<div class="rowx" style="justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)"><span><b>${esc(nmi(x.id))}</b><span class="meta"> · ${fmt(x.ini)} a ${fmt(x.fim)}</span> ${fpChip(x)}</span><button class="btn sm" data-act="fpEd" data-id="${x.id}" data-i="${x.ini}" data-f="${x.fim}">${fpSt(x.id,x.ini,x.fim)?'Alterar':'Confirmar'}</button></div>`).join('')}</div>`}
 function fpEd(id,ini,fim){if(!adm())return;const s=fpSt(id,ini)||{};
   modal(`<h3>Férias-prêmio · ${esc(nmi(id))}</h3><p class="meta">${fmt(ini)} a ${fmt(fim)}. O militar é avisado da decisão.</p>
   <label class="opt"><input type="radio" name="fps" value="liberada" ${s.status!=='nao_liberada'?'checked':''}><span><b>Liberada</b><br><span class="meta">Está em gozo: fica fora da escala no período.</span></span></label>
